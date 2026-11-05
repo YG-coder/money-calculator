@@ -8,6 +8,9 @@ import { OG_IMAGE } from "@/lib/metadata";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
+  other: {
+    "google-adsense-account": "ca-pub-5409512073649722",
+  },
 
   title: {
     default: "머니계산기 | 무료 금융·부동산 계산기",
