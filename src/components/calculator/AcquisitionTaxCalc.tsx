@@ -5,7 +5,11 @@ import { useCalcState } from "@/hooks/useCalcState";
 import { readNum, hasFieldErrorIn } from "@/lib/calcInput";
 import { formatKRW, formatUnit } from "@/lib/loan";
 import { calcAcquisitionTax, type OwnershipType } from "@/lib/realEstate";
-import type { FirstHomeReduction } from "@/lib/policy/acquisitionTax";
+import {
+  ACQUISITION_TAX_POLICY_META,
+  TEMPORARY_TWO_HOUSE_GUIDANCE_UPDATED_AT,
+  type FirstHomeReduction,
+} from "@/lib/policy/acquisitionTax";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 
@@ -362,7 +366,9 @@ export default function AcquisitionTaxCalc() {
           )}
 
           <p className="text-xs text-slate-500 leading-relaxed">
-            ※ 2026-08-25 현행 법령 기준의 예상액입니다. 생애최초·일시적 2주택 자격과
+            ※ 예상 세액입니다. 세율·감면 정책 확인 기록: {ACQUISITION_TAX_POLICY_META.verifiedAt}.
+            일시적 2주택 안내 수정: {TEMPORARY_TWO_HOUSE_GUIDANCE_UPDATED_AT}.
+            안내 수정일은 세율·감면 전체의 재검증일이 아닙니다. 생애최초·일시적 2주택 자격과
             시가표준액은 사용자가 확인한 값으로 계산합니다. 상속·증여·법인 취득과 가산세는
             반영하지 않습니다. 정확한 세금은 관할 시·군·구청 또는 세무사에게 확인하세요.
           </p>

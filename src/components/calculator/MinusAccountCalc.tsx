@@ -66,7 +66,7 @@ export default function MinusAccountCalc() {
         error={state.rate?.error}
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2">
         <InputField
           label="한도 (선택)"
           name="limit"

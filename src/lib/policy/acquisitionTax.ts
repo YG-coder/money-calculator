@@ -1,5 +1,8 @@
 import type { PolicyMeta } from "./types";
 
+// de1f27f의 안내 수정일. 세율·감면 전체의 원문 검증일과 구분한다.
+export const TEMPORARY_TWO_HOUSE_GUIDANCE_UPDATED_AT = "2026-10-26";
+
 export const ACQUISITION_TAX_POLICY_META: PolicyMeta = {
   id: "acquisition-tax",
   version: "1.1.0",
