@@ -74,9 +74,11 @@ export const POLICY_REVIEW_ITEMS: PolicyReviewItem[] = [
     id: "base-rate-mpc",
     label: "금통위 기준금리. 전월세 전환 법정 상한이 함께 움직인다",
     // 2026-10-22 금통위: 3.00% 동결 확인 (만장일치).
-    // 다음 회의 2026-11-26: 한국은행 공식 2026년 통화정책방향 결정회의 표에서 확인.
-    // https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?menuNo=200761&mtgSe=A
-    reviewBy: "2026-11-26",
+    // 2026-11-26 금통위: 3.00% → 3.25% 인상 확인 (한국은행 통화정책방향 결정문).
+    // 다음 회의 2027-01-14: 한국은행 2026-10-29 보도자료
+    // "Monetary Policy Board's policy-setting meeting dates for 2027" 첨부 표에서 확인.
+    // https://www.bok.or.kr/eng/bbs/E0000634/view.do?nttId=11066076&menuNo=400423
+    reviewBy: "2027-01-14",
     target: "src/lib/realEstate.ts — CONVERSION_RATE_INFO.baseRatePct",
     runtimeGuarded: false,
   },

@@ -392,11 +392,13 @@ export function calcPropertyYield(
 // (주택임대차보호법 제7조의2 각 호 중 낮은 비율, 시행령 제9조 ①②)
 // 한국은행 2026-10-22 통화정책방향 원문(공보 2026-10-15호): 3.00% 유지, 7명 찬성.
 // https://www.bok.or.kr/portal/cmmn/file/fileDown.do?atchFileId=a371bacfa6d14a20948d8d1c8629a246&fileSn=2&menuNo=200761
+// 한국은행 2026-11-26 통화정책방향 결정문: "현재의 3.00% 수준에서 3.25%로 상향 조정".
+// https://www.bok.or.kr/portal/bbs/P0000559/view.do?menuNo=200690&nttId=11067084
 export const CONVERSION_RATE_INFO = {
   fixedCapPct: 10, // 시행령 제9조① "연 1할" (대통령령상 고정 비율)
-  baseRatePct: 3.0, // 한국은행 기준금리 (2026-08-27 금통위 0.25%p 인상 → 2026-10-22 금통위 동결)
+  baseRatePct: 3.25, // 한국은행 기준금리 (2026-08-27 3.00%로 인상 → 2026-10-22 동결 → 2026-11-26 0.25%p 인상)
   legalAddPct: 2.0, // 시행령 제9조② 대통령령 이율
-  verifiedAt: "2026-10-22", // 다음 금통위: 2026-11-26 (이후 변동 가능)
+  verifiedAt: "2026-11-26", // 다음 금통위: 2027-01-14 (이후 변동 가능)
   source: "한국은행 기준금리 · 주택임대차보호법 제7조의2 · 시행령 제9조",
 };
 
