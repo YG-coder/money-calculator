@@ -224,7 +224,13 @@ export interface JeonseVsWolseResult {
   jeonseIsBetter: boolean;
   monthlyDiff: number; // 절대값 차이 (원)
   yearlyDiff: number; // 연간 차이 (원)
-  breakEvenRate: number; // 손익분기 연 이자율 (%)
+  breakEvenRate: number; // 손익분기 연 이자율 (%). hasBreakEven 이 false 면 의미 없는 0
+  /** 두 비용이 실제 계산값으로 정확히 같은지. 반올림한 표시 금리나 원 미만을 버린 차액(monthlyDiff)으로 판정하지 않는다. */
+  isEqual: boolean;
+  /** 손익분기 이자율이 있는지. 전세 보증금이 월세 보증금보다 클 때만 있다(같거나 작으면 금리와 무관하게 월세만큼 전세 비용이 낮다). */
+  hasBreakEven: boolean;
+  /** 정확한 차액은 0이 아니지만 원 미만을 버린 월 차액(monthlyDiff)이 0원인지. 이때는 금액 대신 "1원 미만"으로 안내한다. */
+  isBelowOneWon: boolean;
 }
 
 export function calcJeonseVsWolse(
@@ -251,6 +257,8 @@ export function calcJeonseVsWolse(
 
   const rawDiff = wolseTotal - jeonseOpp;
   const jeonseIsBetter = rawDiffQ ? isPositive(rawDiffQ) : rawDiff > 0;
+  // 동률은 정확한 유리수 차액이 0일 때만이다. 1원 미만 차이(내림하면 0원)나 표시 금리 4.14% 같은 반올림값은 동률이 아니다.
+  const isEqual = rawDiffQ ? rawDiffQ.n === BigInt(0) : rawDiff === 0;
   const monthlyDiff = rawDiffQ ? floorRatio(abs(rawDiffQ)) : Math.floor(Math.abs(rawDiff));
   const yearlyDiff = monthlyDiff * 12;
 
@@ -269,6 +277,9 @@ export function calcJeonseVsWolse(
     monthlyDiff,
     yearlyDiff,
     breakEvenRate,
+    isEqual,
+    hasBreakEven: depositDiff > 0,
+    isBelowOneWon: !isEqual && monthlyDiff === 0,
   };
 }
 

@@ -76,6 +76,111 @@ describe("전세 vs 월세 — 정확히 정수인 월 차액에서 1원이 빠�
     const even = calcJeonseVsWolse(30_000, 0, 100, 4);
     expect(even.monthlyDiff).toBe(0);
     expect(even.jeonseIsBetter).toBe(false);
+    expect(even.isEqual).toBe(true);
+  });
+});
+
+// 2026-12-02 독립 검토 보완. 기대값은 구현을 호출하지 않고 정수 산술로 만든다:
+//   전세 월 기회비용 = 전세보증금 × r ÷ 1200, 월세 월 실질비용 = 월세 + 월세보증금 × r ÷ 1200 (r은 % 단위)
+describe("전세 vs 월세 — 손익분기가 없는 조건과 정확한 동률", () => {
+  /** 차액(월세 비용 − 전세 비용)을 분모 1200×10^k 의 정수 분자로 정확히 계산한다. k = 금리 소수 자릿수 */
+  const exactDiff = (jeonseMan: number, wolseMan: number, monthlyMan: number, rateText: string) => {
+    const [int, frac = ""] = rateText.split(".");
+    const scale = BigInt(10) ** BigInt(frac.length);
+    const rate = BigInt(int + frac); // r × 10^k
+    const won = (man: number) => BigInt(man) * BigInt(10_000);
+    const denominator = BigInt(1200) * scale;
+    const numerator = won(monthlyMan) * denominator + won(wolseMan) * rate - won(jeonseMan) * rate;
+    const abs = numerator < BigInt(0) ? -numerator : numerator;
+    return { sign: numerator > BigInt(0) ? 1 : numerator < BigInt(0) ? -1 : 0, floorWon: Number(abs / denominator) };
+  };
+  /** 정확한 월 차액의 절댓값을 기약분수 [분자, 분모](원)로 돌려준다. 연 차액은 여기에 12를 곱한다. */
+  const exactAbsFraction = (jeonseMan: number, wolseMan: number, monthlyMan: number, rateText: string) => {
+    const [int, frac = ""] = rateText.split(".");
+    const scale = BigInt(10) ** BigInt(frac.length);
+    const rate = BigInt(int + frac);
+    const won = (man: number) => BigInt(man) * BigInt(10_000);
+    let d = BigInt(1200) * scale;
+    let n = won(monthlyMan) * d + won(wolseMan) * rate - won(jeonseMan) * rate;
+    if (n < BigInt(0)) n = -n;
+    const gcd = (a: bigint, b: bigint): bigint => (b === BigInt(0) ? a : gcd(b, a % b));
+    const g = gcd(n, d);
+    return [Number(n / g), Number(d / g)];
+  };
+
+  it("보증금이 같으면(각 1억·월세 100만·3%) 손익분기가 없고 전세가 월 1,000,000원 유리하다", () => {
+    expect(exactDiff(10_000, 10_000, 100, "3")).toEqual({ sign: 1, floorWon: 1_000_000 });
+    const r = calcJeonseVsWolse(10_000, 10_000, 100, 3);
+    expect(r.hasBreakEven).toBe(false);
+    expect([r.jeonseIsBetter, r.isEqual, r.monthlyDiff, r.yearlyDiff]).toEqual([true, false, 1_000_000, 12_000_000]);
+    expect([r.jeonseMonthlyOpportunityCost, r.wolseMonthlyTotalCost]).toEqual([250_000, 1_250_000]);
+  });
+
+  it("월세 보증금이 더 크면(전세 1억·월세 보증금 2억·월세 50만·3%) 손익분기가 없고 전세가 월 750,000원 유리하다", () => {
+    expect(exactDiff(10_000, 20_000, 50, "3")).toEqual({ sign: 1, floorWon: 750_000 });
+    const r = calcJeonseVsWolse(10_000, 20_000, 50, 3);
+    expect(r.hasBreakEven).toBe(false);
+    expect([r.jeonseIsBetter, r.isEqual, r.monthlyDiff]).toEqual([true, false, 750_000]);
+  });
+
+  it("전세 3억 1천만·월세 보증금 1천만·월세 100만·4%는 정확히 동률이다(양쪽 1,033,333.33…원)", () => {
+    expect(exactDiff(31_000, 1_000, 100, "4")).toEqual({ sign: 0, floorWon: 0 });
+    const r = calcJeonseVsWolse(31_000, 1_000, 100, 4);
+    expect([r.isEqual, r.jeonseIsBetter, r.monthlyDiff, r.yearlyDiff]).toEqual([true, false, 0, 0]);
+    expect([r.hasBreakEven, r.breakEvenRate]).toEqual([true, 4]);
+    expect([r.jeonseMonthlyOpportunityCost, r.wolseMonthlyTotalCost]).toEqual([1_033_333, 1_033_333]);
+  });
+
+  it("반올림된 표시 금리(4.14%)나 1원 미만 차액은 동률이 아니다", () => {
+    // 전세 3억·월세 보증금 1천만·월세 100만의 손익분기는 120/29 = 4.1379…%이고 화면에는 4.14%로 표시된다.
+    expect(exactDiff(30_000, 1_000, 100, "4.14")).toEqual({ sign: -1, floorWon: 500 });
+    const shown = calcJeonseVsWolse(30_000, 1_000, 100, 4.14);
+    expect([shown.breakEvenRate, shown.isEqual, shown.jeonseIsBetter, shown.monthlyDiff]).toEqual([4.14, false, false, 500]);
+    // 차액 −0.25원: 원 미만을 버리면 0원이지만 실제로는 월세 비용이 낮다.
+    expect(exactDiff(30_000, 0, 100, "4.000001")).toEqual({ sign: -1, floorWon: 0 });
+    const subWon = calcJeonseVsWolse(30_000, 0, 100, 4.000001);
+    expect([subWon.monthlyDiff, subWon.isEqual, subWon.jeonseIsBetter]).toEqual([0, false, false]);
+  });
+
+  // 2026-12-02 마지막 보완: 정확한 차액은 0이 아닌데 원 미만을 버리면 0원이 되는 구간.
+  it("전세 5,561만·월세 보증금 0·월세 19만·4.1%: 월세가 월 5/6원(연 10원) 저렴 → 1원 미만으로 안내한다", () => {
+    expect(exactDiff(5_561, 0, 19, "4.1")).toEqual({ sign: -1, floorWon: 0 });
+    expect(exactAbsFraction(5_561, 0, 19, "4.1")).toEqual([5, 6]); // 월 5/6원 → 연 10원
+    const r = calcJeonseVsWolse(5_561, 0, 19, 4.1);
+    expect([r.isBelowOneWon, r.isEqual, r.jeonseIsBetter, r.monthlyDiff]).toEqual([true, false, false, 0]);
+    expect([r.jeonseMonthlyOpportunityCost, r.wolseMonthlyTotalCost]).toEqual([190_000, 190_000]);
+  });
+
+  it("반대 방향 — 전세 6,439만·월세 보증금 0·월세 22만·4.1%: 전세가 월 5/6원(연 10원) 저렴 → 1원 미만으로 안내한다", () => {
+    expect(exactDiff(6_439, 0, 22, "4.1")).toEqual({ sign: 1, floorWon: 0 });
+    expect(exactAbsFraction(6_439, 0, 22, "4.1")).toEqual([5, 6]);
+    const r = calcJeonseVsWolse(6_439, 0, 22, 4.1);
+    expect([r.isBelowOneWon, r.isEqual, r.jeonseIsBetter, r.monthlyDiff]).toEqual([true, false, true, 0]);
+    expect([r.jeonseMonthlyOpportunityCost, r.wolseMonthlyTotalCost]).toEqual([219_999, 220_000]);
+  });
+
+  it("전세 4,039만·월세 16만·4.7536%는 차액이 약 1.75원이라 1원 미만 구간이 아니다", () => {
+    // 40,390,000 × 4.7536 ÷ 1200 = 159,998.2533…원 → 전세가 1.7466…원 저렴(내림 1원)
+    expect(exactDiff(4_039, 0, 16, "4.7536")).toEqual({ sign: 1, floorWon: 1 });
+    expect(exactAbsFraction(4_039, 0, 16, "4.7536")).toEqual([131, 75]);
+    const r = calcJeonseVsWolse(4_039, 0, 16, 4.7536);
+    expect([r.isBelowOneWon, r.isEqual, r.jeonseIsBetter, r.monthlyDiff]).toEqual([false, false, true, 1]);
+  });
+
+  it("1원 미만 구간은 동률·손익분기 없음·일반 사례와 겹치지 않는다", () => {
+    expect(calcJeonseVsWolse(31_000, 1_000, 100, 4).isBelowOneWon).toBe(false); // 정확한 동률
+    expect(calcJeonseVsWolse(10_000, 10_000, 100, 3).isBelowOneWon).toBe(false); // 손익분기 없음
+    for (const rate of [3, 4.14, 5]) expect(calcJeonseVsWolse(30_000, 1_000, 100, rate).isBelowOneWon).toBe(false);
+    expect(calcJeonseVsWolse(30_000, 0, 100, 4.000001).isBelowOneWon).toBe(true); // 차액 −0.25원
+  });
+
+  it("기존 3%·5% 사례의 결과는 그대로다", () => {
+    expect(exactDiff(30_000, 1_000, 100, "3")).toEqual({ sign: 1, floorWon: 275_000 });
+    expect(exactDiff(30_000, 1_000, 100, "5")).toEqual({ sign: -1, floorWon: 208_333 });
+    const three = calcJeonseVsWolse(30_000, 1_000, 100, 3);
+    const five = calcJeonseVsWolse(30_000, 1_000, 100, 5);
+    expect([three.jeonseIsBetter, three.isEqual, three.monthlyDiff, three.hasBreakEven, three.breakEvenRate]).toEqual([true, false, 275_000, true, 4.14]);
+    expect([five.jeonseIsBetter, five.isEqual, five.monthlyDiff, five.hasBreakEven, five.breakEvenRate]).toEqual([false, false, 208_333, true, 4.14]);
   });
 });
 
