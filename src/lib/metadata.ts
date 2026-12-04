@@ -25,7 +25,7 @@ export const OG_IMAGE = {
   url: `${BASE_URL}/og-default.png`,
   width: 1200,
   height: 630,
-  alt: "머니계산기 - 금융 결정을 숫자로 먼저 확인하세요. 대출 · 부동산 · 저축 계산기",
+  alt: "머니계산기.kr — 대출 · 부동산 · 저축 · 자금계획",
 } as const;
 
 type BuildMetadataOptions = Omit<Partial<Metadata>, "title"> & {
