@@ -23,7 +23,7 @@ export function WebAppJsonLd({ name, description, url }: WebAppJsonLdProps) {
     inLanguage: "ko-KR",
     provider: {
       "@type": "Organization",
-      name: "머니계산기",
+      name: SITE.name,
       url: SITE.url,
     },
   };

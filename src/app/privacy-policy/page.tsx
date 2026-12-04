@@ -7,7 +7,7 @@ export const metadata: Metadata = buildMetadata({
   slug: "privacy-policy",
   title: "개인정보처리방침",
   description:
-    "머니계산기의 계산 입력값 처리, 접속 로그와 문의 방법을 안내합니다.",
+    "머니계산기.kr의 계산 입력값 처리, 접속 로그와 문의 방법을 안내합니다.",
 });
 
 export default function PrivacyPolicyPage() {
@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
             1. 개인정보 수집 여부
           </h2>
           <p>
-            머니계산기(머니계산기.kr)는 계산기 이용에 회원가입이나 이름·연락처
+            머니계산기.kr은 계산기 이용에 회원가입이나 이름·연락처
             입력을 요구하지 않습니다. 대출 원금, 금리, 기간 등의 수치는
             브라우저 안에서 계산하며, 계산 입력값을 별도의 회원 데이터베이스에
             저장하는 기능은 없습니다. 주소에 포함된 입력값의 전송과 요청 로그는

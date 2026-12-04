@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   },
 
   title: {
-    default: "머니계산기 | 무료 금융·부동산 계산기",
-    template: "%s | 머니계산기",
+    default: `${SITE.name} | 무료 금융·부동산 계산기`,
+    template: `%s | ${SITE.name}`,
   },
 
   description:
@@ -41,15 +41,15 @@ export const metadata: Metadata = {
     },
   },
 
-  authors: [{ name: "머니계산기", url: SITE.url }],
-  creator: "머니계산기",
-  publisher: "머니계산기",
+  authors: [{ name: SITE.name, url: SITE.url }],
+  creator: SITE.name,
+  publisher: SITE.name,
 
   openGraph: {
-    title: "머니계산기 | 무료 금융·부동산 계산기",
+    title: `${SITE.name} | 무료 금융·부동산 계산기`,
     description: "대출이자·원리금·취득세·월세 vs 전세 계산기를 무료로 이용하세요.",
     url: SITE.url,
-    siteName: "머니계산기",
+    siteName: SITE.name,
     locale: "ko_KR",
     type: "website",
     // 각 페이지는 buildMetadata 로 자기 openGraph 를 만들어 덮어쓴다.
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "머니계산기 | 무료 금융·부동산 계산기",
+    title: `${SITE.name} | 무료 금융·부동산 계산기`,
     description: "대출이자·원리금·취득세·월세 vs 전세 계산기를 무료로 이용하세요.",
     images: [OG_IMAGE.url],
   },

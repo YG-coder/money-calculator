@@ -98,7 +98,7 @@ export default function Page() {
             다른 계산기와 무엇이 다른가
           </h2>
           <p className="mb-4">
-            머니계산기의 다른 영역이 이미 정해진 거래의 금액을 다룬다면,
+            머니계산기.kr의 다른 영역이 이미 정해진 거래의 금액을 다룬다면,
             자금계획은 <strong className="text-slate-900">아직 실행하지 않은
             일에 필요한 현금</strong>을 다룹니다. 같은 금액이라도 어느 질문에
             답하는지가 다릅니다.

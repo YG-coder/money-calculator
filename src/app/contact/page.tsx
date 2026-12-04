@@ -6,7 +6,7 @@ export const metadata: Metadata = buildMetadata({
   slug: "contact",
   title: "문의하기",
   description:
-    "머니계산기 계산 오류 제보, 정책값 정정 요청, 기능 개선 제안과 운영 문의 방법을 안내합니다.",
+    "머니계산기.kr 계산 오류 제보, 정책값 정정 요청, 기능 개선 제안과 운영 문의 방법을 안내합니다.",
 });
 
 export default function ContactPage() {

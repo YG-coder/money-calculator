@@ -12,7 +12,7 @@ import {
 } from "@/data/homeNav";
 
 export const metadata: Metadata = buildMetadata({
-  title: "머니계산기 | DSR·LTV·실투자금·대출·부동산·예적금 계산기",
+  title: "머니계산기.kr | DSR·LTV·실투자금·대출·부동산·예적금 계산기",
   description:
     "DSR·LTV로 대출 한도를, 실투자금·취득세로 주택 구입에 필요한 현금을, 임대수익률로 투자 결과를 계산합니다. 대출이자·전세와 월세·예금·적금·환전까지 다양한 계산기를 무료로 이용하세요.",
 });

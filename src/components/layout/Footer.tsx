@@ -80,7 +80,7 @@ export function Footer() {
             >
               <span>💰</span>
               <span>
-                머니<span className="text-brand-400">계산기</span>
+                머니<span className="text-brand-400">계산기.kr</span>
               </span>
             </Link>
             <p className="text-sm leading-relaxed">
@@ -192,7 +192,7 @@ export function Footer() {
 
         <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-800 pt-6 text-xs sm:flex-row">
           <p>
-            © {new Date().getFullYear()} 머니계산기 (머니계산기.kr). All rights
+            © {new Date().getFullYear()} 머니계산기.kr. All rights
             reserved.
           </p>
           <p className="text-center text-slate-400">

@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return buildMetadata({
       slug: `blog/${slug}`,
       title: "금융 가이드",
-      description: "머니계산기 금융 가이드",
+      description: "머니계산기.kr 금융 가이드",
     });
   }
 

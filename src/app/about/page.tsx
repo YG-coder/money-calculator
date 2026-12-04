@@ -5,16 +5,16 @@ import { buildMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = buildMetadata({
   slug: "about",
-  title: "머니계산기 소개 — 금융 결정을 숫자로 확인하는 계산기",
+  title: "머니계산기.kr 소개 — 금융 결정을 숫자로 확인하는 계산기",
   description:
-    "머니계산기의 대출·부동산·금융·자금계획 계산 기능, 계산 원칙, 정책 검증 방식과 운영 정보를 안내합니다.",
+    "머니계산기.kr의 대출·부동산·금융·자금계획 계산 기능, 계산 원칙, 정책 검증 방식과 운영 정보를 안내합니다.",
 });
 
 export default function Page() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="mb-2 text-3xl font-black text-slate-900">
-        머니계산기 소개
+        머니계산기.kr 소개
       </h1>
       <p className="mb-8 text-sm text-slate-500">
         금융 결정을 숫자로 먼저 확인하는 무료 계산 서비스
@@ -24,9 +24,9 @@ export default function Page() {
         <section>
           <p>
             <strong className="text-slate-900">
-              머니계산기(머니계산기.kr)
+              머니계산기.kr
             </strong>
-            는 대출 한도와 상환 부담, 주택 구입에 필요한 현금, 임대수익률,
+            은 대출 한도와 상환 부담, 주택 구입에 필요한 현금, 임대수익률,
             예·적금과 환전 비용, 목표 저축·비상자금·이사자금처럼 생활에 필요한 돈을 숫자로 비교할 수
             있도록 만든 무료 계산 서비스입니다.
           </p>
@@ -40,7 +40,7 @@ export default function Page() {
             차이만으로도 실제 부담과 수익은 크게 달라질 수 있습니다.
           </p>
           <p>
-            머니계산기는 결과 하나만 보여주는 데서 그치지 않고, DSR에서 LTV로,
+            머니계산기.kr은 결과 하나만 보여주는 데서 그치지 않고, DSR에서 LTV로,
             취득세에서 실투자금과 임대수익률로 다음 판단을 이어갈 수 있도록
             돕습니다.
           </p>
@@ -122,7 +122,7 @@ export default function Page() {
             ⚠️ 본 사이트의 한계
           </h2>
           <p className="text-sm leading-relaxed text-amber-900">
-            머니계산기는 일반적인 금융·부동산 정보를 전달하는 정보 사이트이며,
+            머니계산기.kr은 일반적인 금융·부동산 정보를 전달하는 정보 사이트이며,
             <strong> 개인 맞춤 금융 자문 서비스가 아닙니다</strong>. 제공되는
             계산 결과는 표준 공식에 기반한 참고용 시뮬레이션입니다.
           </p>

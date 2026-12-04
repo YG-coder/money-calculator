@@ -5,9 +5,9 @@ import { buildMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = buildMetadata({
   slug: "disclaimer",
-  title: "면책 고지 — 머니계산기",
+  title: "면책 고지 — 머니계산기.kr",
   description:
-    "머니계산기에서 제공하는 계산 결과 및 정보의 사용 범위와 한계, 면책 사항을 안내합니다. 본 사이트는 일반 정보 제공을 목적으로 하며, 개인 맞춤 금융·세무 자문이 아닙니다.",
+    "머니계산기.kr에서 제공하는 계산 결과 및 정보의 사용 범위와 한계, 면책 사항을 안내합니다. 본 사이트는 일반 정보 제공을 목적으로 하며, 개인 맞춤 금융·세무 자문이 아닙니다.",
 });
 
 export default function Page() {
@@ -22,7 +22,7 @@ export default function Page() {
         {/* 도입 */}
         <section>
           <p>
-            머니계산기(머니계산기.kr, 이하 &ldquo;본 사이트&rdquo;)에서 제공하는
+            머니계산기.kr(이하 &ldquo;본 사이트&rdquo;)에서 제공하는
             모든 계산기, 글, 표, 시뮬레이션 결과는 일반적인 금융·세무 정보를
             전달할 목적으로 작성된 <strong>참고용 자료</strong>입니다. 본 사이트
             이용 전에 다음 사항을 반드시 확인해주시기 바랍니다.

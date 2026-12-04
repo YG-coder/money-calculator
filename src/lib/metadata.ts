@@ -1,7 +1,7 @@
 import { SITE } from "@/lib/site";
 import type { Metadata } from "next";
 
-export const SITE_NAME = "머니계산기";
+export const SITE_NAME = SITE.name;
 
 /**
  * 콘텐츠 작성 주체. 블로그 화면과 Article 구조화 데이터의 author 로 쓴다.
@@ -9,7 +9,7 @@ export const SITE_NAME = "머니계산기";
  * 개인 실명이나 별도 운영사 브랜드를 전면에 내세우지 않고, 사이트 안에서
  * 일관되게 이해되는 편집 주체 명칭을 사용한다.
  */
-export const SITE_AUTHOR = "머니계산기 편집팀";
+export const SITE_AUTHOR = `${SITE_NAME} 편집팀`;
 export const BASE_URL = SITE.url;
 
 /**
@@ -41,6 +41,9 @@ export function buildMetadata({
 }: BuildMetadataOptions): Metadata {
   const canonical = slug ? `${BASE_URL}/${slug}` : BASE_URL;
 
+  const pageTitle =
+    typeof title === "string" && title.includes(SITE_NAME) ? { absolute: title } : title;
+
   const finalDescription =
     description ??
     "대출이자 계산기, 원리금균등·원금균등 상환 계산기, 전세대출 계산기, 중도상환 계산기를 무료로 제공합니다.";
@@ -50,7 +53,7 @@ export function buildMetadata({
     metadataBase: new URL(BASE_URL),
 
     title:
-      title ??
+      pageTitle ??
       ({
         default: `${SITE_NAME} | 무료 금융 계산기`,
         template: `%s | ${SITE_NAME}`,

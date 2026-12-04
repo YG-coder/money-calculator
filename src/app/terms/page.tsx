@@ -7,7 +7,7 @@ export const metadata: Metadata = buildMetadata({
   slug: "terms",
   title: "이용약관",
   description:
-    "머니계산기 계산 서비스와 금융 정보 콘텐츠의 이용 조건, 결과의 한계, 저작권 및 문의 방법을 안내합니다.",
+    "머니계산기.kr 계산 서비스와 금융 정보 콘텐츠의 이용 조건, 결과의 한계, 저작권 및 문의 방법을 안내합니다.",
 });
 
 export default function TermsPage() {
@@ -22,7 +22,7 @@ export default function TermsPage() {
         <section>
           <h2 className="mb-2 text-base font-bold text-slate-800">1. 목적</h2>
           <p>
-            본 약관은 머니계산기(머니계산기.kr)가 제공하는 금융 계산기 및 관련
+            본 약관은 머니계산기.kr이 제공하는 금융 계산기 및 관련
             정보 서비스의 이용과 관련하여 사이트 운영자와 이용자 간의 권리, 의무
             및 책임사항을 규정하는 것을 목적으로 합니다.
           </p>
@@ -134,7 +134,7 @@ export default function TermsPage() {
         </section>
 
         <p className="border-t border-slate-100 pt-2 text-xs text-slate-500">
-          본 약관은 머니계산기(머니계산기.kr) 서비스 이용에 적용됩니다.
+          본 약관은 머니계산기.kr 서비스 이용에 적용됩니다.
         </p>
         <nav
           aria-label="관련 안내"

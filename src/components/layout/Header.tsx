@@ -173,7 +173,7 @@ export function Header() {
           >
             <span className="text-2xl">💰</span>
             <span className="text-lg font-black tracking-tight text-slate-900">
-              머니<span className="text-brand-600">계산기</span>
+              머니<span className="text-brand-600">계산기.kr</span>
             </span>
           </Link>
 
