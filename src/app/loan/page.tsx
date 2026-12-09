@@ -407,7 +407,7 @@ export default function Page() {
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
-                href="/funds/monthly-surplus"
+                href="/living/monthly-surplus"
                 className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
               >
                 월 잉여자금 계산기 →

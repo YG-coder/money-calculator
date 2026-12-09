@@ -1,11 +1,13 @@
-// src/app/funds/monthly-surplus/page.tsx
+// src/app/living/monthly-surplus/page.tsx
+// 2026-12 자금계획(/funds)에서 생활비(/living)로 옮겼다. 옛 주소는 새 주소로 넘기지 않고 404 로 둔다.
+// 계산식·입력·결과는 옮기기 전과 같다.
 import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import MonthlySurplusCalc from "@/components/calculator/MonthlySurplusCalc";
 
 export const metadata: Metadata = buildMetadata({
-  slug: "funds/monthly-surplus",
+  slug: "living/monthly-surplus",
   title: "월 잉여자금 계산기 — 매달 남는 돈과 연간 환산",
   description:
     "월 소득과 주거·식비·교통·통신·보험·대출상환·기타 7개 지출을 입력하면 월 총지출과 월 잉여자금, 연간 환산 금액을 계산합니다. 소득에서 이미 공제된 항목을 다시 빼지 않도록 입력 기준을 안내하며, 지출 수준을 평가하지 않습니다.",
@@ -21,8 +23,8 @@ export const metadata: Metadata = buildMetadata({
 
 const crumbs = [
   { name: "홈", url: BASE_URL },
-  { name: "자금계획", url: `${BASE_URL}/funds` },
-  { name: "월 잉여자금 계산기", url: `${BASE_URL}/funds/monthly-surplus` },
+  { name: "생활비 계산기", url: `${BASE_URL}/living` },
+  { name: "월 잉여자금 계산기", url: `${BASE_URL}/living/monthly-surplus` },
 ];
 
 const EXAMPLES: CalcExample[] = [
@@ -85,7 +87,7 @@ export default function Page() {
       title="월 잉여자금 계산기"
       description="월 소득과 7개 지출 항목을 입력하면 매달 남는 금액과 연간 환산 금액을 계산합니다."
       icon="🧮"
-      slug="funds/monthly-surplus"
+      slug="living/monthly-surplus"
       breadcrumb={crumbs}
       calculator={<MonthlySurplusCalc />}
       examples={EXAMPLES}
@@ -178,6 +180,16 @@ export default function Page() {
         </>
       }
       relatedCalcs={[
+        {
+          label: "월급날까지 하루 생활비 계산기",
+          href: "/living/daily-budget",
+          icon: "📅",
+        },
+        {
+          label: "출퇴근비 비교 계산기",
+          href: "/living/commute-cost",
+          icon: "🚗",
+        },
         { label: "비상자금 계산기", href: "/funds/emergency-fund", icon: "🛟" },
         { label: "이사자금 계산기", href: "/funds/moving-cost", icon: "📦" },
         { label: "목표 저축 계산기", href: "/funds/goal-savings", icon: "🎯" },

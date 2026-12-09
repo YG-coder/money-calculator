@@ -77,9 +77,19 @@ const NAV_GROUPS = [
     baseHref: "/funds",
     items: [
       { href: "/funds/goal-savings", label: "목표 저축 계산기" },
-      { href: "/funds/monthly-surplus", label: "월 잉여자금 계산기" },
       { href: "/funds/emergency-fund", label: "비상자금 계산기" },
       { href: "/funds/moving-cost", label: "이사자금 계산기" },
+    ],
+  },
+  {
+    label: "생활비",
+    baseHref: "/living",
+    // 오른쪽 끝 묶음이라 펼침 목록을 왼쪽에 맞추면 1024px 에서 화면 밖으로 나간다.
+    alignRight: true,
+    items: [
+      { href: "/living/daily-budget", label: "하루 생활비 계산기" },
+      { href: "/living/monthly-surplus", label: "월 잉여자금 계산기" },
+      { href: "/living/commute-cost", label: "출퇴근비 비교 계산기" },
     ],
   },
   {
@@ -177,7 +187,9 @@ export function Header() {
             </span>
           </Link>
 
-          <nav ref={navRef} aria-label="주 메뉴" className="hidden items-center gap-1 md:flex">
+          {/* 묶음이 6개가 되면서 md(768px)에서는 한 줄에 들어가지 않는다(글자가 두 줄로 꺾인다).
+              가로 메뉴는 lg(1024px)부터 쓰고, 그 아래는 접는 메뉴를 쓴다. */}
+          <nav ref={navRef} aria-label="주 메뉴" className="hidden items-center gap-1 lg:flex">
             {NAV_GROUPS.map((group) => {
               const active = isGroupActive(group);
 
@@ -187,7 +199,7 @@ export function Header() {
                     key={group.label}
                     href={group.baseHref}
                     aria-current={pathname === group.baseHref ? "page" : undefined}
-                    className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                    className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                       active
                         ? "bg-brand-50 text-brand-700"
                         : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -207,7 +219,7 @@ export function Header() {
                     onClick={() => setOpenGroup(isOpen ? null : group.label)}
                     aria-expanded={isOpen}
                     aria-controls={`desktop-nav-${group.baseHref.slice(1)}`}
-                    className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                    className={`flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                       active || isOpen
                         ? "bg-brand-50 text-brand-700"
                         : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -232,7 +244,9 @@ export function Header() {
                   </button>
 
                   {isOpen && (
-                    <div id={`desktop-nav-${group.baseHref.slice(1)}`} className="absolute left-0 top-full z-50 mt-1.5 w-48 rounded-xl border border-slate-100 bg-white py-1.5 shadow-lg">
+                    <div id={`desktop-nav-${group.baseHref.slice(1)}`} className={`absolute top-full z-50 mt-1.5 w-48 rounded-xl border border-slate-100 bg-white py-1.5 shadow-lg ${
+                      "alignRight" in group && group.alignRight ? "right-0" : "left-0"
+                    }`}>
                       <Link
                         href={group.baseHref}
                         aria-current={pathname === group.baseHref ? "page" : undefined}
@@ -276,7 +290,7 @@ export function Header() {
             aria-label={mobileOpen ? "메뉴 닫기" : "메뉴 열기"}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
-            className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 md:hidden"
+            className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 lg:hidden"
           >
             {mobileOpen ? (
               <svg
@@ -311,7 +325,7 @@ export function Header() {
         </div>
 
         {mobileOpen && (
-          <nav id="mobile-navigation" aria-label="모바일 주 메뉴" className="max-h-[calc(100dvh-4rem)] space-y-0.5 overflow-y-auto overscroll-contain border-t border-slate-100 py-2 pb-3 md:hidden">
+          <nav id="mobile-navigation" aria-label="모바일 주 메뉴" className="max-h-[calc(100dvh-4rem)] space-y-0.5 overflow-y-auto overscroll-contain border-t border-slate-100 py-2 pb-3 lg:hidden">
             {NAV_GROUPS.map((group) => {
               if (group.items.length === 0) {
                 return (

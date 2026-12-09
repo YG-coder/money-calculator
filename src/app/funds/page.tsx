@@ -7,12 +7,12 @@ export const metadata: Metadata = buildMetadata({
   slug: "funds",
   title: "자금계획 계산기 — 필요한 돈과 마련 가능한 돈",
   description:
-    "생활에 필요한 현금과 지금 마련할 수 있는 금액의 차이를 계산합니다. 목표 저축·월 잉여자금·비상자금·이사자금을 계산하세요. 저축액이나 소비 수준을 권하지 않고 금액만 계산합니다.",
+    "앞으로 필요한 현금과 지금 마련할 수 있는 금액의 차이를 계산합니다. 목표 저축·비상자금·이사자금을 계산하세요. 저축액이나 소비 수준을 권하지 않고 금액만 계산합니다.",
   keywords: [
     "자금계획계산기",
-    "월잉여자금계산기",
-    "생활비계산",
-    "가계수지계산",
+    "목표저축계산기",
+    "비상자금계산기",
+    "이사자금계산기",
     "필요자금계산",
   ],
 });
@@ -23,12 +23,6 @@ const FUNDS_CALCS = [
     desc: "목표 금액·월 납입액·기간 중 둘을 정하면 나머지를 계산해 저축 계획을 세웁니다.",
     href: "/funds/goal-savings",
     icon: "🎯",
-  },
-  {
-    title: "월 잉여자금 계산기",
-    desc: "월 소득과 7개 지출 항목으로 매달 남는 금액과 연간 환산 금액을 계산합니다.",
-    href: "/funds/monthly-surplus",
-    icon: "🧮",
   },
   {
     title: "비상자금 계산기",
@@ -73,7 +67,7 @@ export default function Page() {
         <h2 className="mb-6 text-xl font-black text-slate-800">
           전체 자금계획 계산기
         </h2>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FUNDS_CALCS.map((c) => (
             <Link
               key={c.href}
@@ -144,7 +138,15 @@ export default function Page() {
                     자금계획
                   </td>
                   <td className="border border-slate-200 p-3">
-                    생활에 필요한 현금과 마련 가능한 금액
+                    앞으로 필요한 현금과 마련 가능한 금액
+                  </td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-200 p-3 font-semibold text-slate-800">
+                    생활비
+                  </td>
+                  <td className="border border-slate-200 p-3">
+                    이번 달 쓰는 돈과 매달 나가는 돈
                   </td>
                 </tr>
               </tbody>

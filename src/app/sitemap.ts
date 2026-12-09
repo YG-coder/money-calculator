@@ -16,9 +16,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     // 자금계획
     { path: "funds", priority: 0.8, freq: "weekly" },
-    { path: "funds/monthly-surplus", priority: 0.9, freq: "monthly" },
     { path: "funds/emergency-fund", priority: 0.9, freq: "monthly" },
     { path: "funds/moving-cost", priority: 0.9, freq: "monthly" },
+
+    // 생활비
+    // 월 잉여자금은 funds/monthly-surplus 에서 옮겨 왔다. 옛 주소는 404 로 응답하므로 여기에 넣지 않는다.
+    { path: "living", priority: 0.8, freq: "weekly" },
+    { path: "living/daily-budget", priority: 0.9, freq: "monthly" },
+    { path: "living/monthly-surplus", priority: 0.9, freq: "monthly" },
+    { path: "living/commute-cost", priority: 0.9, freq: "monthly" },
 
     // 대출 계산기
     { path: "loan-interest-calculator", priority: 0.9, freq: "monthly" },

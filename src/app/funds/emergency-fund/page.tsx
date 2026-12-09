@@ -204,7 +204,7 @@ export default function Page() {
       relatedCalcs={[
         {
           label: "월 잉여자금 계산기",
-          href: "/funds/monthly-surplus",
+          href: "/living/monthly-surplus",
           icon: "🧮",
         },
         { label: "이사자금 계산기", href: "/funds/moving-cost", icon: "📦" },

@@ -110,10 +110,20 @@ export const CALC = {
     desc: "목표금액·월납입·기간 중 둘을 정하면 나머지를 역산합니다.",
     href: "/funds/goal-savings",
   },
+  dailyBudget: {
+    title: "하루 생활비 계산기",
+    desc: "오늘 잔액에서 월급 전 예정 출금을 빼고 월급날까지 하루에 쓸 금액을 계산합니다.",
+    href: "/living/daily-budget",
+  },
   monthlySurplus: {
     title: "월 잉여자금 계산기",
     desc: "월 소득과 7개 지출로 매달 남는 금액과 연간 환산을 계산합니다.",
-    href: "/funds/monthly-surplus",
+    href: "/living/monthly-surplus",
+  },
+  commuteCost: {
+    title: "출퇴근비 비교 계산기",
+    desc: "자가용과 대중교통의 한 달 출퇴근비를 연료비·주차비·통행료로 나눠 비교합니다.",
+    href: "/living/commute-cost",
   },
   emergencyFund: {
     title: "비상자금 계산기",
@@ -197,13 +207,22 @@ export const PURPOSE_GROUPS: PurposeGroup[] = [
   {
     id: "plan",
     title: "필요한 돈과 저축 계획",
-    when: "대출·저축·이사를 실행하기 전에 지금 쓸 수 있는 현금부터 확인할 때.",
-    // 자금계획 허브의 출발점은 "지금 남는 돈"이다. 필요한 돈을 계산하려면
-    // 현재 현금흐름이 먼저 있어야 한다.
-    primary: "monthlySurplus",
-    primaryNote: "소득에서 이미 빠진 금액은 지출에 다시 넣지 않습니다.",
-    secondary: ["emergencyFund", "movingCost", "goalSavings"],
+    when: "목돈·비상자금·이사처럼 앞으로 필요한 돈을 정해 두고 어떻게 모을지 계산할 때.",
+    // 월 잉여자금이 생활비 허브로 옮겨 가면서 자금계획의 출발점을 목표 저축으로 바꿨다.
+    // 자금계획에 남은 세 계산기 가운데 "얼마를 언제까지"를 직접 다루는 것이 목표 저축이다.
+    primary: "goalSavings",
+    primaryNote: "목표 금액·월 납입액·기간 가운데 둘을 정하면 나머지를 계산합니다.",
+    secondary: ["emergencyFund", "movingCost"],
     hub: { label: "자금계획 계산기 전체", href: "/funds" },
+  },
+  {
+    id: "living",
+    title: "이번 달 생활비와 고정비 줄이기",
+    when: "월급날까지 남은 돈으로 버텨야 하거나, 매달 나가는 돈을 다시 따져 볼 때.",
+    primary: "dailyBudget",
+    primaryNote: "이미 빠져나가 잔액에 반영된 금액은 다시 넣지 않습니다.",
+    secondary: ["monthlySurplus", "commuteCost"],
+    hub: { label: "생활비 계산기 전체", href: "/living" },
   },
 ];
 
@@ -289,6 +308,11 @@ export const CATEGORY_HUBS = [
   {
     title: "자금계획 계산기",
     href: "/funds",
-    desc: "매달 남는 돈과 앞으로 필요한 현금",
+    desc: "목표 저축·비상자금·이사에 필요한 현금",
+  },
+  {
+    title: "생활비 계산기",
+    href: "/living",
+    desc: "하루 생활비·매달 남는 돈·출퇴근비",
   },
 ];

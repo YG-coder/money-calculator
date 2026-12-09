@@ -51,9 +51,14 @@ const FINANCE_LINKS = [
 
 const FUNDS_LINKS = [
   { label: "목표 저축 계산기", href: "/funds/goal-savings" },
-  { label: "월 잉여자금 계산기", href: "/funds/monthly-surplus" },
   { label: "비상자금 계산기", href: "/funds/emergency-fund" },
   { label: "이사자금 계산기", href: "/funds/moving-cost" },
+];
+
+const LIVING_LINKS = [
+  { label: "하루 생활비 계산기", href: "/living/daily-budget" },
+  { label: "월 잉여자금 계산기", href: "/living/monthly-surplus" },
+  { label: "출퇴근비 비교 계산기", href: "/living/commute-cost" },
 ];
 
 const INFO_LINKS = [
@@ -159,6 +164,24 @@ export function Footer() {
             </h3>
             <ul className="space-y-2">
               {FUNDS_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="text-sm transition-colors hover:text-white"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {/* 생활비는 자금계획과 같은 열에 둔다. 열을 하나 더 늘리면 xl 에서 7열이 되어
+                링크가 두 줄로 꺾인다. 두 목록이 각각 3개라 한 열에 넣어도 다른 열보다 길지 않다. */}
+            <h3 className="mb-3 mt-6 text-xs font-bold uppercase tracking-widest text-slate-200">
+              생활비
+            </h3>
+            <ul className="space-y-2">
+              {LIVING_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}

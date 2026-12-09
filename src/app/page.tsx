@@ -273,7 +273,8 @@ export default function Page() {
             카테고리별 목록에서 나머지 계산기를 찾을 수 있습니다.
           </p>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 허브가 5개다. lg 에서 5열로 한 줄에 놓고, 그 아래에서는 2열로 접는다. */}
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {CATEGORY_HUBS.map((h) => (
               <Link
                 key={h.href}
