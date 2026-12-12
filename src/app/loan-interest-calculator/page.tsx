@@ -137,13 +137,13 @@ export default function Page() {
               <tr>
                 <td className="border border-slate-200 p-3">1억</td>
                 <td className="border border-slate-200 p-3">4%</td>
-                <td className="border border-slate-200 p-3">33만 원</td>
+                <td className="border border-slate-200 p-3">333,333원</td>
                 <td className="border border-slate-200 p-3">400만 원</td>
               </tr>
               <tr>
                 <td className="border border-slate-200 p-3">3억</td>
                 <td className="border border-slate-200 p-3">4.5%</td>
-                <td className="border border-slate-200 p-3">112만 원</td>
+                <td className="border border-slate-200 p-3">1,125,000원</td>
                 <td className="border border-slate-200 p-3">1,350만 원</td>
               </tr>
               </tbody>

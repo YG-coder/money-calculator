@@ -23,9 +23,9 @@ const EXAMPLES: CalcExample[] = [
       { label: "방식", value: "원리금균등" },
     ],
     results: [
-      { label: "월 납입액", value: "1,520,060원", highlight: true },
-      { label: "총 납입액", value: "5억 4,722만원" },
-      { label: "총 이자",   value: "2억 4,722만원" },
+      { label: "월 납입액", value: "1,520,056원", highlight: true },
+      { label: "총 납입액", value: "약 5억 4,722만원" },
+      { label: "총 이자",   value: "약 2억 4,722만원" },
     ],
     note: "원금의 약 82% 수준의 이자를 30년간 부담할 수 있습니다.",
   },
@@ -40,8 +40,8 @@ const EXAMPLES: CalcExample[] = [
     ],
     results: [
       { label: "첫달 납입액", value: "1,958,333원", highlight: true },
-      { label: "총 납입액",   value: "5억 306만원" },
-      { label: "총 이자",     value: "2억 306만원" },
+      { label: "총 납입액",   value: "약 5억 306만원" },
+      { label: "총 이자",     value: "약 2억 306만원" },
     ],
     note: "원리금균등 대비 총 이자를 크게 줄일 수 있지만 초반 부담은 더 큽니다.",
   },
