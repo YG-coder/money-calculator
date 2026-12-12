@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useCalcState } from "@/hooks/useCalcState";
 import { hasMissingInput, readWon, hasRejectedInput, hasFieldErrorIn } from "@/lib/calcInput";
 import { formatKRW, formatUnit } from "@/lib/loan";
+import { formatUnitApprox } from "@/lib/unitApprox";
 import type { OwnershipType } from "@/lib/realEstate";
 import type { FirstHomeReduction } from "@/lib/policy/acquisitionTax";
 import {
@@ -421,7 +422,7 @@ export default function InitialCostCalc() {
         <div className="animate-in fade-in slide-in-from-bottom-2 space-y-4 pt-2 duration-300">
           <ResultCard
             label="실투자금 (필요한 자기자금)"
-            value={formatUnit(result.equityWon)}
+            value={formatUnitApprox(result.equityWon)}
             sub={
               result.isEquityNegative
                 ? "대출금과 보증금 합이 총 필요자금을 넘습니다 — 입력을 확인하세요"
@@ -434,7 +435,7 @@ export default function InitialCostCalc() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ResultCard
               label="총 필요자금"
-              value={formatUnit(result.totalRequiredWon)}
+              value={formatUnitApprox(result.totalRequiredWon)}
               sub="매매가 + 부대비용"
             />
             <ResultCard
@@ -526,7 +527,7 @@ export default function InitialCostCalc() {
             <p className="mt-1 text-xs text-slate-500">
               취득 부대비용 {formatUnit(result.totalExtraCostWon)}도 함께
               전달되어, 수익률 계산기의 실투자금이 이 화면의 실투자금(
-              {formatUnit(result.equityWon)})과 같은 정의로 계산됩니다.
+              {formatUnitApprox(result.equityWon)})과 같은 정의로 계산됩니다.
             </p>
           </div>
 

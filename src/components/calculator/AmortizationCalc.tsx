@@ -10,6 +10,7 @@ import {
 } from "@/lib/amortizationExact";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
+import { withApprox } from "@/lib/unitApprox";
 import SavingBanner from "@/components/calculator/SavingBanner";
 
 const FIELDS = [
@@ -142,11 +143,11 @@ export default function AmortizationCalc() {
             />
             <ResultCard
               label="총 납입액"
-              value={result.totalPayment}
+              value={withApprox(result.totalPayment)}
             />
             <ResultCard
               label="총 이자"
-              value={result.totalInterest}
+              value={withApprox(result.totalInterest)}
             />
           </div>
 

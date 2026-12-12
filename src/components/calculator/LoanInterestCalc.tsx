@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { hasFieldError } from "@/lib/calcInput";
 import { useCalcState } from "@/hooks/useCalcState";
-import { calcLoanInterest, formatKRW, formatUnit } from "@/lib/loan";
+import { calcLoanInterest, formatKRW } from "@/lib/loan";
+import { formatUnitApprox } from "@/lib/unitApprox";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 import SavingBanner from "@/components/calculator/SavingBanner";
@@ -106,11 +107,11 @@ export default function LoanInterestCalc() {
             />
             <ResultCard
               label="총 이자"
-              value={formatUnit(result.totalInterest)}
+              value={formatUnitApprox(result.totalInterest)}
             />
             <ResultCard
               label="만기 총 상환"
-              value={formatUnit(result.totalPayment)}
+              value={formatUnitApprox(result.totalPayment)}
             />
           </div>
 

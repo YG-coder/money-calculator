@@ -143,11 +143,11 @@ export default function MovingCostCalc() {
           </div>
 
           <ResultCard
-            label={result.isSurplus ? "계산상 남는 금액" : "추가로 필요한 자금"}
+            label="추가로 필요한 자금"
             value={formatKRW(result.totalNeededWon)}
             sub={
               result.isSurplus
-                ? "회수 예상액으로 비용을 충당하고 남는 금액입니다"
+                ? "음수(−)는 추가 자금 없이 회수 예상액으로 비용을 충당하고 그만큼 남는다는 뜻입니다"
                 : `보증금 차액 ${formatUnit(result.depositDiffWon)} + 부대비용 ${formatUnit(result.extraCostWon)}`
             }
             highlight={!result.isSurplus}
