@@ -14,7 +14,7 @@ import { housingAmountError } from "@/lib/housingAmountLimit";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 import WonAmount from "@/components/calculator/WonAmount";
-import { CARD_PX, CARD_ROW } from "@/components/calculator/zoomLayout";
+import { BOX_PX_4, CARD_PX, CARD_ROW, CHOICE_ROW } from "@/components/calculator/zoomLayout";
 
 const FIELDS = [
   {
@@ -135,14 +135,14 @@ export default function AcquisitionTaxCalc() {
         <label className="text-sm font-semibold text-slate-600">
           전용면적 (농어촌특별세 기준)
         </label>
-        <div className="flex flex-wrap gap-3">
+        <div className={CHOICE_ROW}>
           {[
             { value: false, label: "85㎡ 이하" },
             { value: true, label: "85㎡ 초과" },
           ].map((opt) => (
             <label
               key={String(opt.value)}
-              className={`flex-1 flex items-center justify-center gap-2 rounded-xl border px-4 py-3 cursor-pointer transition-colors
+              className={`flex items-center justify-center gap-2 rounded-xl border px-2 py-3 cursor-pointer transition-colors
                 ${isOver85 === opt.value
                   ? "border-brand-400 bg-brand-50"
                   : "border-slate-200 bg-white hover:border-slate-300"}`}
@@ -199,14 +199,14 @@ export default function AcquisitionTaxCalc() {
           <label className="text-sm font-semibold text-slate-600">
             조정대상지역 여부
           </label>
-          <div className="flex gap-3">
+          <div className={CHOICE_ROW}>
             {[
               { value: true,  label: "조정대상지역" },
               { value: false, label: "비조정대상지역" },
             ].map((opt) => (
               <label
                 key={String(opt.value)}
-                className={`flex-1 flex items-center justify-center gap-2 rounded-xl border px-4 py-3 cursor-pointer transition-colors
+                className={`flex items-center justify-center gap-2 rounded-xl border px-2 py-3 cursor-pointer transition-colors
                   ${isAdjusted === opt.value
                     ? "border-brand-400 bg-brand-50"
                     : "border-slate-200 bg-white hover:border-slate-300"}`}
@@ -226,9 +226,9 @@ export default function AcquisitionTaxCalc() {
       )}
 
       {ownership !== "first" && (
-        <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
+        <div className={`space-y-3 rounded-2xl border border-slate-200 p-4 ${BOX_PX_4}`}>
           <p className="text-sm font-bold text-slate-700">비수도권 저가주택 중과 배제</p>
-          <div className="flex gap-3">
+          <div className={CHOICE_ROW}>
             {[
               { value: true, label: "수도권" },
               { value: false, label: "비수도권" },
@@ -237,7 +237,7 @@ export default function AcquisitionTaxCalc() {
                 type="button"
                 key={String(opt.value)}
                 onClick={() => setIsMetroArea(opt.value)}
-                className={`flex-1 rounded-xl border px-3 py-2 text-sm font-semibold ${
+                className={`rounded-xl border px-2 py-2 text-sm font-semibold ${
                   isMetroArea === opt.value
                     ? "border-brand-400 bg-brand-50 text-brand-700"
                     : "border-slate-200 text-slate-600"
@@ -274,7 +274,7 @@ export default function AcquisitionTaxCalc() {
       )}
 
       {ownership === "first" && (
-        <div className="space-y-2 rounded-2xl border border-slate-200 p-4">
+        <div className={`space-y-2 rounded-2xl border border-slate-200 p-4 ${BOX_PX_4}`}>
           <p className="text-sm font-bold text-slate-700">생애최초 취득세 감면</p>
           {[
             { value: "none" as const, label: "적용하지 않음" },
@@ -300,7 +300,7 @@ export default function AcquisitionTaxCalc() {
       )}
 
       {ownership === "second" && (
-        <div className="space-y-2 rounded-2xl border border-slate-200 p-4">
+        <div className={`space-y-2 rounded-2xl border border-slate-200 p-4 ${BOX_PX_4}`}>
           <label className="flex items-start gap-2 text-sm text-slate-600">
             <input
               type="checkbox"

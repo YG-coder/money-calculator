@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 const NAV_GROUPS = [
   {
@@ -99,6 +100,17 @@ const NAV_GROUPS = [
   },
 ];
 
+/**
+ * 가로 메뉴를 쓰는 조건. 화면이 1024px 이상이고, 글자 크기에 비해서도 폭이 넉넉할 때만 펼친다.
+ * 화면 폭(px)만 보면 글자를 키웠을 때 메뉴가 화면 밖으로 나가므로, 헤더 폭을 현재 글자 크기(rem)로도 잰다.
+ * 로고와 메뉴에 필요한 폭은 50~52rem 이고, 넓은 글꼴·자간까지 고려해 54rem 을 요구한다. 못 미치면 접는 메뉴를 쓴다.
+ * 기본 글자 크기에서는 54rem = 864px 라 기존 1024px 기준이 그대로 적용된다.
+ */
+const DESKTOP_ONLY = "hidden lg:[@container_(min-width:54rem)]:flex";
+const COLLAPSED_ONLY = "lg:[@container_(min-width:54rem)]:hidden";
+
+const isShown = (element: Element) => element.getClientRects().length > 0;
+
 export function Header() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,6 +119,11 @@ export function Header() {
   const navRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
+  /**
+   * 헤더 안에서 초점을 가진 요소. 메뉴 형태가 바뀌며 숨겨지면 브라우저가 초점을 지우므로 따로 기억한다.
+   * 초점이 빠졌다는 신호만으로는 사용자가 옮긴 것인지 숨겨진 것인지 알 수 없어, 다른 곳에 초점이 가거나 다른 곳을 눌렀을 때만 잊는다.
+   */
+  const focusedRef = useRef<HTMLElement | null>(null);
 
   const closeMenus = useCallback(() => {
     setOpenGroup(null);
@@ -116,13 +133,16 @@ export function Header() {
 
   useEffect(() => {
     function onPointerDown(e: PointerEvent) {
+      if (!focusedRef.current?.contains(e.target as Node)) focusedRef.current = null;
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         closeMenus();
       }
     }
 
     function onFocusIn(e: FocusEvent) {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+      const inHeader = headerRef.current?.contains(e.target as Node);
+      focusedRef.current = inHeader ? (e.target as HTMLElement) : null;
+      if (headerRef.current && !inHeader) {
         closeMenus();
       }
     }
@@ -146,6 +166,60 @@ export function Header() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [closeMenus, mobileOpen, openGroup]);
+
+  // 가로 메뉴와 접는 메뉴는 CSS 가 바꾼다. 기준 폭은 글자 크기·확대에 따라 달라지므로 숫자로 다시 계산하지 않고,
+  // 메뉴 버튼이 실제로 보이는지를 관찰한다. 형태가 바뀐 때에만 열린 메뉴를 닫고, 숨겨진 초점을 새 메뉴 버튼으로 옮긴다.
+  useEffect(() => {
+    const header = headerRef.current;
+    const nav = navRef.current;
+    const button = mobileButtonRef.current;
+    if (!header || !nav || !button) return;
+
+    // 본문이나 입력칸에 초점이 있으면 건드리지 않는다.
+    function restoreFocus() {
+      const focused = focusedRef.current;
+      const active = document.activeElement;
+      if (!focused?.isConnected || (active !== focused && active !== document.body)) return;
+
+      let target: HTMLElement | null = focused;
+      if (!isShown(focused)) {
+        const group = focused.closest<HTMLElement>("[data-nav-group]")?.dataset.navGroup;
+        target = isShown(button!)
+          ? button
+          : (nav!.querySelector<HTMLElement>(`[data-nav-group="${group}"] > button`) ??
+            nav!.querySelector<HTMLElement>("button"));
+      }
+      if (target !== active) target?.focus({ preventScroll: true });
+    }
+
+    let collapsed = isShown(button);
+    const observer = new ResizeObserver(() => {
+      if (isShown(button) === collapsed) return;
+      collapsed = !collapsed;
+      restoreFocus();
+      // 화면이 그려지기 전에 닫아, 다시 전환돼도 열린 메뉴가 한순간도 보이지 않게 한다.
+      flushSync(closeMenus);
+    });
+    observer.observe(button);
+
+    // 폭이 아주 빠르게 오가면 관찰자가 알아채기 전에 브라우저가 초점을 지울 수 있다.
+    // 주소창 등 브라우저 쪽으로 초점이 나간 경우(hasFocus 가 false)에는 되가져오지 않는다.
+    let frame = 0;
+    function onFocusOut(e: FocusEvent) {
+      if (e.relatedTarget) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (document.hasFocus()) restoreFocus();
+      });
+    }
+    header.addEventListener("focusout", onFocusOut);
+
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      header.removeEventListener("focusout", onFocusOut);
+    };
+  }, [closeMenus]);
 
   // 경로가 바뀌면 렌더 중에 메뉴 상태를 초기화한다.
   // (effect 안에서 setState 하면 불필요한 리렌더가 한 번 더 발생)
@@ -172,24 +246,26 @@ export function Header() {
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("a")) closeMenus();
       }}
-      className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 shadow-sm backdrop-blur-sm"
+      className="sticky top-0 z-50 [container-type:inline-size] border-b border-slate-100 bg-white/90 shadow-sm backdrop-blur-sm"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-15 items-center justify-between py-3">
+      {/* 휴대폰에서 글자를 키우면 좌우 여백이 먼저 줄어든다(최소 8px). 기본 글자 크기에서는 16px 그대로다. */}
+      <div className="mx-auto max-w-6xl px-4 max-sm:px-[max(8px,min(1rem,calc(10vw_-_1rem)))] sm:px-6 lg:px-8">
+        <div className="flex min-h-15 items-center justify-between py-3">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2"
+            className="flex min-w-0 items-center gap-2"
             onClick={() => setMobileOpen(false)}
           >
             <span className="text-2xl">💰</span>
-            <span className="text-lg font-black tracking-tight text-slate-900">
-              머니<span className="text-brand-600">계산기.kr</span>
+            {/* 자리가 모자라면 이름을 줄이지 않고 '머니 / 계산기.kr' 두 줄로 쓴다(두 줄이어도 헤더 높이는 같다). */}
+            <span className="break-keep text-lg font-black leading-none tracking-tight text-slate-900">
+              머니<wbr /><span className="text-brand-600">계산기.kr</span>
             </span>
           </Link>
 
           {/* 묶음이 6개가 되면서 md(768px)에서는 한 줄에 들어가지 않는다(글자가 두 줄로 꺾인다).
-              가로 메뉴는 lg(1024px)부터 쓰고, 그 아래는 접는 메뉴를 쓴다. */}
-          <nav ref={navRef} aria-label="주 메뉴" className="hidden items-center gap-1 lg:flex">
+              가로 메뉴는 lg(1024px)부터 쓰고, 그 아래이거나 글자가 커서 자리가 모자라면 접는 메뉴를 쓴다. */}
+          <nav ref={navRef} aria-label="주 메뉴" className={`${DESKTOP_ONLY} items-center gap-1`}>
             {NAV_GROUPS.map((group) => {
               const active = isGroupActive(group);
 
@@ -213,7 +289,7 @@ export function Header() {
               const isOpen = openGroup === group.label;
 
               return (
-                <div key={group.label} className="relative">
+                <div key={group.label} data-nav-group={group.baseHref} className="relative">
                   <button
                     type="button"
                     onClick={() => setOpenGroup(isOpen ? null : group.label)}
@@ -290,7 +366,7 @@ export function Header() {
             aria-label={mobileOpen ? "메뉴 닫기" : "메뉴 열기"}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
-            className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 lg:hidden"
+            className={`shrink-0 rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 ${COLLAPSED_ONLY}`}
           >
             {mobileOpen ? (
               <svg
@@ -325,7 +401,7 @@ export function Header() {
         </div>
 
         {mobileOpen && (
-          <nav id="mobile-navigation" aria-label="모바일 주 메뉴" className="max-h-[calc(100dvh-4rem)] space-y-0.5 overflow-y-auto overscroll-contain border-t border-slate-100 py-2 pb-3 lg:hidden">
+          <nav id="mobile-navigation" aria-label="모바일 주 메뉴" className={`max-h-[calc(100dvh-4rem)] space-y-0.5 overflow-y-auto overscroll-contain border-t border-slate-100 py-2 pb-3 ${COLLAPSED_ONLY}`}>
             {NAV_GROUPS.map((group) => {
               if (group.items.length === 0) {
                 return (
@@ -347,7 +423,7 @@ export function Header() {
               const isExpanded = mobileGroup === group.label;
 
               return (
-                <div key={group.label}>
+                <div key={group.label} data-nav-group={group.baseHref}>
                   <button
                     type="button"
                     aria-expanded={isExpanded}

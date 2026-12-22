@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import DsrCalc from "@/components/calculator/DsrCalc";
+import { DSR_PAGE_LAYOUT } from "@/components/calculator/zoomLayout";
 import { DSR_VERIFIED_DATE } from "@/lib/dsr";
 import { MORTGAGE_PRODUCT_POLICY } from "@/lib/policy/dsr";
 
@@ -104,6 +105,7 @@ const FAQ = [
 
 export default function Page() {
   return (
+    <div className={DSR_PAGE_LAYOUT}>
     <CalcShell
       title="DSR 계산기"
       description="스트레스 DSR을 반영해 현재 DSR과 DSR 기준 추정 가능 대출액을 확인하세요."
@@ -336,5 +338,6 @@ export default function Page() {
         },
       ]}
     />
+    </div>
   );
 }

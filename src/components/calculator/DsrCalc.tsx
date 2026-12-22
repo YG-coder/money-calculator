@@ -24,6 +24,7 @@ import { resolveDsrEstimateDisplay, DSR_BELOW_UNIT_TEXT } from "@/lib/dsrEstimat
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 import ToggleGroup from "@/components/calculator/ToggleGroup";
+import { BOX_PX_3, BOX_PX_4, DSR_CARD_ROW, INPUT_PAIR, INPUT_PAIR_FROM_SM } from "@/components/calculator/zoomLayout";
 import Link from "next/link";
 import { CALC_PATH } from "@/lib/handoff";
 
@@ -266,7 +267,7 @@ export default function DsrCalc() {
       />
 
       {/* ── 기존 부채 ── */}
-      <fieldset className="space-y-4 rounded-2xl border border-slate-200 p-4">
+      <fieldset className={`min-w-0 space-y-4 rounded-2xl border border-slate-200 p-4 ${BOX_PX_4}`}>
         <legend className="px-1 text-sm font-semibold text-slate-700">
           기존 부채
         </legend>
@@ -282,11 +283,11 @@ export default function DsrCalc() {
           error={state.existingDebt?.error}
         />
 
-        <div className="space-y-3 rounded-xl bg-slate-50 p-3">
+        <div className={`space-y-3 rounded-xl bg-slate-50 p-3 ${BOX_PX_3}`}>
           <p className="text-xs font-medium text-slate-600">
             기존 신용대출 · 마이너스통장
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className={INPUT_PAIR}>
             <InputField
               label="일시상환 신용대출 잔액"
               name="creditBalance"
@@ -360,7 +361,7 @@ export default function DsrCalc() {
       </fieldset>
 
       {/* ── 신규 대출 ── */}
-      <fieldset className="space-y-4 rounded-2xl border border-slate-200 p-4">
+      <fieldset className={`min-w-0 space-y-4 rounded-2xl border border-slate-200 p-4 ${BOX_PX_4}`}>
         <legend className="px-1 text-sm font-semibold text-slate-700">
           신규 대출
         </legend>
@@ -427,7 +428,7 @@ export default function DsrCalc() {
           </>
         )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={INPUT_PAIR_FROM_SM}>
           <InputField
             label="대출 금리"
             name="rate"
@@ -548,7 +549,7 @@ export default function DsrCalc() {
       {/* ── 결과: DSR 확인 ── */}
       {mode === "check" && checkOk && (
         <div className="animate-in fade-in slide-in-from-bottom-2 space-y-4 pt-2 duration-300">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className={DSR_CARD_ROW}>
             <ResultCard
               label="일반 DSR"
               value={`${checkOk.dsrNormal.toFixed(1)}%`}
@@ -570,7 +571,7 @@ export default function DsrCalc() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className={DSR_CARD_ROW}>
             <ResultCard
               label="기존 부채 연간 원리금"
               value={formatUnit(checkOk.existingAnnualDebt)}
@@ -623,23 +624,26 @@ export default function DsrCalc() {
             </div>
           ) : (
             <>
-              <ResultCard
-                label={
-                  loanKind === "credit" && creditKind === "creditLine"
-                    ? "DSR 기준 추정 가능 약정한도"
-                    : "DSR 기준 추정 가능 대출액"
-                }
-                value={estimateDisplay?.kind === "amount" ? estimateDisplay.text : DSR_BELOW_UNIT_TEXT}
-                sub={
-                  estimateDisplay?.kind !== "amount"
-                    ? "추정액이 금액 입력 최소 단위(1만원)보다 작습니다"
-                    : loanKind === "mortgage"
-                      ? `원리금균등 · 스트레스 금리 ${trimPct(estimateDisplay.stressedRatePercent)}% 기준 · 만원 미만 버림`
-                      : `산정만기 5년 · 적용금리 ${trimPct(estimateDisplay.stressedRatePercent)}% 기준 · 만원 미만 버림`
-                }
-                highlight
-              />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={DSR_CARD_ROW}>
+                <ResultCard
+                  label={
+                    loanKind === "credit" && creditKind === "creditLine"
+                      ? "DSR 기준 추정 가능 약정한도"
+                      : "DSR 기준 추정 가능 대출액"
+                  }
+                  value={estimateDisplay?.kind === "amount" ? estimateDisplay.text : DSR_BELOW_UNIT_TEXT}
+                  sub={
+                    estimateDisplay?.kind !== "amount"
+                      ? "추정액이 금액 입력 최소 단위(1만원)보다 작습니다"
+                      : loanKind === "mortgage"
+                        ? `원리금균등 · 스트레스 금리 ${trimPct(estimateDisplay.stressedRatePercent)}% 기준 · 만원 미만 버림`
+                        : `산정만기 5년 · 적용금리 ${trimPct(estimateDisplay.stressedRatePercent)}% 기준 · 만원 미만 버림`
+                  }
+                  highlight
+                />
+              </div>
+              {/* 카드가 하나뿐일 때도 2열의 한 칸 폭을 지킨다 */}
+              <div className={`${DSR_CARD_ROW} sm:[&>*:only-child]:max-w-[calc(50%-0.375rem)]`}>
                 {loanKind === "mortgage" && estimateDisplay?.kind === "amount" && (
                   <ResultCard
                     label="참고 · 월 상환액"

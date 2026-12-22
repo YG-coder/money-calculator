@@ -1,10 +1,11 @@
 'use client'
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useCalcState } from "@/hooks/useCalcState";
 import { hasMissingInput, readWon, hasRejectedInput, hasFieldErrorIn } from "@/lib/calcInput";
 import { formatKRW } from "@/lib/loan";
 import { formatUnitApprox } from "@/lib/unitApprox";
+import { splitJoEok } from "@/lib/joEokUnit";
 import type { OwnershipType } from "@/lib/realEstate";
 import type { FirstHomeReduction } from "@/lib/policy/acquisitionTax";
 import {
@@ -52,6 +53,41 @@ type RegMode = "" | "amount" | "excluded";
 const COST_ROW = "flex flex-wrap items-center justify-between gap-x-2";
 const COST_LABEL = "grow basis-0 break-keep";
 const COST_AMOUNT = "ml-auto text-right tabular-nums";
+
+/** 줄여 쓴 금액. 1조원 이상은 "약 114조 1,695.9억"처럼 쓰고, 줄은 조와 억 사이에서만 바뀐다. */
+function UnitAmount({ won }: { won: number }) {
+  const parts = splitJoEok(formatUnitApprox(won));
+  return parts.map((part, i) => (
+    <Fragment key={part}>
+      {i > 0 && " "}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ));
+}
+
+const CARD_TONE = {
+  plain: { box: "border-slate-200 bg-slate-50 text-slate-800", muted: "text-slate-500", value: "text-slate-900" },
+  highlight: { box: "border-brand-700 bg-brand-600 text-white", muted: "text-brand-200", value: "text-white" },
+  danger: { box: "border-red-200 bg-red-50 text-slate-800", muted: "text-slate-500", value: "text-red-600" },
+};
+
+/** 결과 카드. 1조원 미만은 공용 ResultCard, 그 이상은 모양이 같고 조·억 사이에서만 줄이 바뀌는 카드로 그린다. */
+function unitCard(label: string, won: number, sub: string, tone: keyof typeof CARD_TONE = "plain") {
+  const text = formatUnitApprox(won);
+  if (splitJoEok(text)[0] === text)
+    return <ResultCard label={label} value={text} sub={sub} highlight={tone === "highlight"} danger={tone === "danger"} />;
+
+  const { box, muted, value } = CARD_TONE[tone];
+  return (
+    <div className={`flex flex-col gap-1 rounded-2xl border p-5 ${box}`}>
+      <p className={`text-xs font-semibold uppercase tracking-widest ${muted}`}>{label}</p>
+      <p className={`text-2xl font-black leading-tight tabular-nums ${value}`}>
+        <UnitAmount won={won} />
+      </p>
+      <p className={`mt-0.5 text-xs ${muted}`}>{sub}</p>
+    </div>
+  );
+}
 
 export default function InitialCostCalc() {
   const { state, setValue } = useCalcState(FIELDS);
@@ -448,30 +484,19 @@ export default function InitialCostCalc() {
       {result && (
         <div className="animate-in fade-in slide-in-from-bottom-2 space-y-4 pt-2 duration-300">
           <div className={CARD_ROW}>
-            <ResultCard
-              label="실투자금 (필요한 자기자금)"
-              value={formatUnitApprox(result.equityWon)}
-              sub={
-                result.isEquityNegative
-                  ? "대출금과 보증금 합이 총 필요자금을 넘습니다 — 입력을 확인하세요"
-                  : "총 필요자금 − 대출금 − 승계 보증금"
-              }
-              highlight={!result.isEquityNegative}
-              danger={result.isEquityNegative}
-            />
+            {unitCard(
+              "실투자금 (필요한 자기자금)",
+              result.equityWon,
+              result.isEquityNegative
+                ? "대출금과 보증금 합이 총 필요자금을 넘습니다 — 입력을 확인하세요"
+                : "총 필요자금 − 대출금 − 승계 보증금",
+              result.isEquityNegative ? "danger" : "highlight",
+            )}
           </div>
 
           <div className={CARD_ROW}>
-            <ResultCard
-              label="총 필요자금"
-              value={formatUnitApprox(result.totalRequiredWon)}
-              sub="매매가 + 부대비용"
-            />
-            <ResultCard
-              label="총 부대비용"
-              value={formatUnitApprox(result.totalExtraCostWon)}
-              sub={`매매가의 ${result.extraCostRatioPct.toFixed(2)}%`}
-            />
+            {unitCard("총 필요자금", result.totalRequiredWon, "매매가 + 부대비용")}
+            {unitCard("총 부대비용", result.totalExtraCostWon, `매매가의 ${result.extraCostRatioPct.toFixed(2)}%`)}
           </div>
 
           <div className={`rounded-2xl border border-slate-200 bg-white p-5 text-sm ${CARD_PX}`}>
@@ -559,9 +584,9 @@ export default function InitialCostCalc() {
               임대수익률 계산기로 이어서 계산 →
             </Link>
             <p className="mt-1 text-xs text-slate-500">
-              취득 부대비용 {formatUnitApprox(result.totalExtraCostWon)}도 함께
+              취득 부대비용 <UnitAmount won={result.totalExtraCostWon} />도 함께
               전달되어, 수익률 계산기의 실투자금이 이 화면의 실투자금(
-              {formatUnitApprox(result.equityWon)})과 같은 정의로 계산됩니다.
+              <UnitAmount won={result.equityWon} />)과 같은 정의로 계산됩니다.
             </p>
           </div>
 
