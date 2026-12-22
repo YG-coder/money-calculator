@@ -3,15 +3,18 @@
 import { useMemo, useState } from "react";
 import { useCalcState } from "@/hooks/useCalcState";
 import { readNum, hasFieldErrorIn } from "@/lib/calcInput";
-import { formatKRW, formatUnit } from "@/lib/loan";
+import { formatKRW } from "@/lib/loan";
 import { calcAcquisitionTax, type OwnershipType } from "@/lib/realEstate";
 import {
   ACQUISITION_TAX_POLICY_META,
   TEMPORARY_TWO_HOUSE_GUIDANCE_UPDATED_AT,
   type FirstHomeReduction,
 } from "@/lib/policy/acquisitionTax";
+import { housingAmountError } from "@/lib/housingAmountLimit";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
+import WonAmount from "@/components/calculator/WonAmount";
+import { CARD_PX, CARD_ROW } from "@/components/calculator/zoomLayout";
 
 const FIELDS = [
   {
@@ -19,10 +22,40 @@ const FIELDS = [
     kind: "money" as const,
     defaultValue: "",
     validate: (v: string) =>
-      !v || Number(v) <= 0 ? "취득가액을 입력해주세요" : undefined,
+      housingAmountError("취득가액", v) ??
+      (/[1-9]/.test(v) ? undefined : "취득가액을 입력해주세요"),
+    // 주소로 들어온 잘못된 값도 버리지 않고 오류로 보여 준다.
+    preserveInvalidUrl: true,
   },
-  { key: "officialPrice", kind: "money" as const, defaultValue: "" },
+  {
+    key: "officialPrice",
+    kind: "money" as const,
+    defaultValue: "",
+    validate: (v: string) => housingAmountError("주택 시가표준액", v),
+    preserveInvalidUrl: true,
+  },
 ];
+
+/** 세액 카드. 쉼표가 없는 금액(0원 등)은 공용 ResultCard, 그 밖에는 모양이 같고 금액이 쉼표 뒤에서만 줄바꿈되는 카드로 그린다. */
+function taxCard(label: string, won: number, sub: string, highlight = false) {
+  if (won < 1_000)
+    return <ResultCard label={label} value={formatKRW(won)} sub={sub} highlight={highlight} />;
+
+  const muted = highlight ? "text-brand-200" : "text-slate-500";
+  return (
+    <div
+      className={`flex flex-col gap-1 rounded-2xl border p-5 ${
+        highlight ? "border-brand-700 bg-brand-600 text-white" : "border-slate-200 bg-slate-50 text-slate-800"
+      }`}
+    >
+      <p className={`text-xs font-semibold uppercase tracking-widest ${muted}`}>{label}</p>
+      <p className={`text-2xl font-black leading-tight tabular-nums ${highlight ? "text-white" : "text-slate-900"}`}>
+        <WonAmount won={won} />
+      </p>
+      <p className={`mt-0.5 text-xs ${muted}`}>{sub}</p>
+    </div>
+  );
+}
 
 export default function AcquisitionTaxCalc() {
   const { state, setValue } = useCalcState(FIELDS);
@@ -36,12 +69,15 @@ export default function AcquisitionTaxCalc() {
     useState<FirstHomeReduction>("none");
   const [isTemporaryTwoHouse, setIsTemporaryTwoHouse] = useState(false);
 
+  // 시가표준액 칸은 2주택 이상에서 비수도권을 골랐을 때만 보인다.
+  const usesOfficialPrice = ownership !== "first" && isMetroArea === false;
+
   const result = useMemo(() => {
-    // 화면에 보이는 입력만 본다. 시가표준액은 비수도권을 고를 때만 쓴다.
+    // 화면에 보이는 입력만 본다.
     if (
       hasFieldErrorIn(state, [
         "price",
-        ...(isMetroArea === false ? ["officialPrice"] : []),
+        ...(usesOfficialPrice ? ["officialPrice"] : []),
       ])
     )
       return null;
@@ -53,7 +89,8 @@ export default function AcquisitionTaxCalc() {
       isAdjustedArea: isAdjusted,
       isOver85,
       isMetroArea,
-      officialPriceMan: readNum(state, "officialPrice") || undefined,
+      officialPriceMan:
+        usesOfficialPrice ? readNum(state, "officialPrice") || undefined : undefined,
       isRedevelopmentZone,
       firstHomeReduction,
       isTemporaryTwoHouse,
@@ -64,6 +101,7 @@ export default function AcquisitionTaxCalc() {
     isAdjusted,
     isOver85,
     isMetroArea,
+    usesOfficialPrice,
     isRedevelopmentZone,
     firstHomeReduction,
     isTemporaryTwoHouse,
@@ -97,7 +135,7 @@ export default function AcquisitionTaxCalc() {
         <label className="text-sm font-semibold text-slate-600">
           전용면적 (농어촌특별세 기준)
         </label>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           {[
             { value: false, label: "85㎡ 이하" },
             { value: true, label: "85㎡ 초과" },
@@ -301,59 +339,42 @@ export default function AcquisitionTaxCalc() {
       {/* 결과 */}
       {result && (
         <div className="animate-in fade-in slide-in-from-bottom-2 space-y-4 pt-2 duration-300">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0 [&_p]:break-keep [&_p]:[overflow-wrap:anywhere]">
-            <ResultCard
-              label="총 납부 세금"
-              value={formatKRW(result.totalTax)}
-              sub={`취득가액의 ${((result.totalTax / (readNum(state, "price") * 10_000)) * 100).toFixed(2)}%`}
-              highlight
-            />
-            <ResultCard
-              label="취득세"
-              value={formatKRW(result.acquisitionTax)}
-              sub={`세율 ${result.breakdown.acquisitionTaxRate}`}
-            />
+          <div className={CARD_ROW}>
+            {taxCard("총 납부 세금", result.totalTax, `취득가액의 ${((result.totalTax / (readNum(state, "price") * 10_000)) * 100).toFixed(2)}%`, true)}
+            {taxCard("취득세", result.acquisitionTax, `세율 ${result.breakdown.acquisitionTaxRate}`)}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0 [&_p]:break-keep [&_p]:[overflow-wrap:anywhere]">
-            <ResultCard
-              label="농어촌특별세"
-              value={formatKRW(result.farmSpecialTax)}
-              sub={result.breakdown.farmSpecialTaxRate}
-            />
-            <ResultCard
-              label="지방교육세"
-              value={formatKRW(result.localEduTax)}
-              sub={result.breakdown.localEduTaxRate}
-            />
+          <div className={CARD_ROW}>
+            {taxCard("농어촌특별세", result.farmSpecialTax, result.breakdown.farmSpecialTaxRate)}
+            {taxCard("지방교육세", result.localEduTax, result.breakdown.localEduTaxRate)}
           </div>
 
           {/* 세금 구성 요약 */}
-          <div className="rounded-2xl bg-slate-50 border border-slate-100 px-5 py-4 text-sm text-slate-600">
+          <div className={`rounded-2xl bg-slate-50 border border-slate-100 px-5 py-4 text-sm text-slate-600 ${CARD_PX}`}>
             <p className="font-bold text-slate-800 mb-3">📋 세금 구성 요약</p>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-x-2">
                 <span className="grow basis-0 break-keep">취득세 ({result.breakdown.acquisitionTaxRate})</span>
-                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800 [overflow-wrap:anywhere]">
-                  {formatKRW(result.acquisitionTax)}
+                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800">
+                  <WonAmount won={result.acquisitionTax} />
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2">
                 <span className="grow basis-0 break-keep">농어촌특별세 ({result.breakdown.farmSpecialTaxRate})</span>
-                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800 [overflow-wrap:anywhere]">
-                  {formatKRW(result.farmSpecialTax)}
+                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800">
+                  <WonAmount won={result.farmSpecialTax} />
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2">
                 <span className="grow basis-0 break-keep">지방교육세 ({result.breakdown.localEduTaxRate})</span>
-                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800 [overflow-wrap:anywhere]">
-                  {formatKRW(result.localEduTax)}
+                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800">
+                  <WonAmount won={result.localEduTax} />
                 </span>
               </div>
               <div className="border-t border-slate-200 pt-2 flex flex-wrap items-center justify-between gap-x-2 font-bold text-slate-900">
                 <span className="grow basis-0 break-keep">합계</span>
-                <span className="ml-auto min-w-0 break-keep text-right text-brand-600 tabular-nums [overflow-wrap:anywhere]">
-                  {formatKRW(result.totalTax)}
+                <span className="ml-auto min-w-0 break-keep text-right text-brand-600 tabular-nums">
+                  <WonAmount won={result.totalTax} />
                 </span>
               </div>
             </div>

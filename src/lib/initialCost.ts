@@ -26,6 +26,7 @@ import {
   BROKERAGE_META,
   BROKERAGE_VAT_RATE,
 } from "@/lib/policy/brokerage";
+import { housingManError, housingWonError } from "@/lib/housingAmountLimit";
 
 // ─────────────────────────────────────────────
 // 입력
@@ -85,6 +86,8 @@ export interface InitialCostResult {
 }
 
 export type InitialCostOutcome =
+  /** 금액이 0원 이상 100조원 이하의 원 단위 정수가 아니다. 계산하지 않는다. */
+  | { status: "invalid"; reason: string }
   | { status: "needsInput"; missing: InitialCostMissing[] }
   | { status: "ok"; result: InitialCostResult };
 
@@ -98,7 +101,31 @@ function resolveCost(choice: CostChoice): number | null {
   return null; // unselected
 }
 
+/** 계산에 쓰는 금액만 본다. 고르지 않은 선택지에 남은 값은 결과에 영향을 주지 않는다. */
+function findInvalidAmount(input: InitialCostInput): string | null {
+  const { acquisition, brokerage, registrationCost } = input;
+  const { officialPriceWon, officialPriceMan } = acquisition;
+  const errors = [
+    housingWonError("매매가", input.housePriceWon),
+    // 원 단위 값이 있으면 그것을, 없으면 만원 단위 값을 쓴다(calcAcquisitionTax 와 같은 순서).
+    officialPriceWon !== undefined
+      ? housingWonError("주택 시가표준액", officialPriceWon)
+      : officialPriceMan !== undefined
+        ? housingManError("주택 시가표준액", officialPriceMan)
+        : null,
+    brokerage.kind === "amount" ? housingWonError("중개보수", brokerage.amountWon) : null,
+    registrationCost.kind === "amount" ? housingWonError("등기·법무 비용", registrationCost.amountWon) : null,
+    housingWonError("기타 비용", input.otherCostWon),
+    housingWonError("대출금", input.loanWon),
+    housingWonError("승계 임대보증금", input.rentDepositWon),
+  ];
+  return errors.find((error) => error !== null) ?? null;
+}
+
 export function calcInitialCost(input: InitialCostInput): InitialCostOutcome {
+  const reason = findInvalidAmount(input);
+  if (reason) return { status: "invalid", reason };
+
   // ── 입력 게이팅 ──
   const missing: InitialCostMissing[] = [];
   if (!(input.housePriceWon > 0)) missing.push("housePrice");

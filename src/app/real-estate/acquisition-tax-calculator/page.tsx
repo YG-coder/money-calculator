@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import AcquisitionTaxCalc from "@/components/calculator/AcquisitionTaxCalc";
+import { HOUSING_PAGE_LAYOUT } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "real-estate/acquisition-tax-calculator",
@@ -100,7 +101,8 @@ export default function Page() {
   ];
 
   return (
-      <CalcShell
+      <div className={HOUSING_PAGE_LAYOUT}>
+    <CalcShell
           title="취득세 계산기"
           description="주택 취득가액과 보유 주택 수를 입력하면 취득세·농어촌특별세·지방교육세 합계를 즉시 계산합니다."
           icon="🏠"
@@ -209,5 +211,6 @@ export default function Page() {
             },
           ]}
       />
+    </div>
   );
 }

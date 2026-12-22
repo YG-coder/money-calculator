@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useCalcState } from "@/hooks/useCalcState";
 import { hasMissingInput, readWon, hasRejectedInput, hasFieldErrorIn } from "@/lib/calcInput";
-import { formatKRW, formatUnit } from "@/lib/loan";
+import { formatKRW } from "@/lib/loan";
 import { formatUnitApprox } from "@/lib/unitApprox";
 import type { OwnershipType } from "@/lib/realEstate";
 import type { FirstHomeReduction } from "@/lib/policy/acquisitionTax";
@@ -16,22 +16,42 @@ import { VERIFIED_LOCAL_ORDINANCES } from "@/lib/policy/brokerage";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 import ToggleGroup from "@/components/calculator/ToggleGroup";
+import WonAmount from "@/components/calculator/WonAmount";
+import { CARD_PX, CARD_ROW } from "@/components/calculator/zoomLayout";
 import Link from "next/link";
 import { initialCostToYieldUrl } from "@/lib/handoff";
+import { housingAmountError } from "@/lib/housingAmountLimit";
 import PolicyNote from "@/components/calculator/PolicyNote";
 
+/** 금액 칸은 모두 만원 단위 정수, 100조원 이하. 주소로 들어온 잘못된 값도 버리지 않고 오류로 보여 준다. */
+const amountField = (key: string, label: string) => ({
+  key,
+  kind: "money" as const,
+  defaultValue: "",
+  validate: (v: string) => housingAmountError(label, v),
+  preserveInvalidUrl: true,
+});
+
 const FIELDS = [
-  { key: "price", kind: "money" as const, defaultValue: "" },
-  { key: "officialPrice", kind: "money" as const, defaultValue: "" },
-  { key: "brokerageManual", kind: "money" as const, defaultValue: "" },
-  { key: "registration", kind: "money" as const, defaultValue: "" },
-  { key: "other", kind: "money" as const, defaultValue: "" },
-  { key: "loan", kind: "money" as const, defaultValue: "" },
-  { key: "deposit", kind: "money" as const, defaultValue: "" },
+  amountField("price", "매매가"),
+  amountField("officialPrice", "주택 시가표준액"),
+  amountField("brokerageManual", "중개보수"),
+  amountField("registration", "등기·법무 비용"),
+  amountField("other", "기타 비용"),
+  amountField("loan", "대출금"),
+  amountField("deposit", "승계 임대보증금"),
 ];
 
 /** "" = 아직 고르지 않음. 조용히 0원으로 계산하지 않기 위해 기본값을 비워 둔다. */
 type RegMode = "" | "amount" | "excluded";
+
+/**
+ * 부대비용 내역 한 줄. 금액은 줄이 갈라지지 않고, 자리가 모자라면 왼쪽 항목 이름이 먼저 줄바꿈된다.
+ * 그래도 모자라면 금액이 항목 이름 아래 줄로 내려가 오른쪽에 맞춰진다.
+ */
+const COST_ROW = "flex flex-wrap items-center justify-between gap-x-2";
+const COST_LABEL = "grow basis-0 break-keep";
+const COST_AMOUNT = "ml-auto text-right tabular-nums";
 
 export default function InitialCostCalc() {
   const { state, setValue } = useCalcState(FIELDS);
@@ -51,7 +71,30 @@ export default function InitialCostCalc() {
   const [includeVat, setIncludeVat] = useState(true);
   const [regMode, setRegMode] = useState<RegMode>("");
 
+  // 시가표준액 칸은 2주택 이상에서 비수도권을 골랐을 때만 보인다.
+  const usesOfficialPrice = ownership !== "first" && isMetroArea === false;
+
+  // 비었거나 오류가 있는 입력(허용되지 않은 문자·상한 초과)이 있으면 계산하지 않는다.
+  // 화면에 보이는 입력만 본다. 중개보수 직접 입력·등기비용 직접 입력·
+  // 시가표준액은 각 선택을 고른 경우에만 쓴다.
+  const rejected = hasMissingInput(state, [
+    "price", "other", "loan", "deposit",
+    ...(usesOfficialPrice ? ["officialPrice"] : []),
+    ...(brokerageMode === "amount" ? ["brokerageManual"] : []),
+    ...(regMode === "amount" ? ["registration"] : []),
+  ]) || hasFieldErrorIn(state, [
+    "price",
+    "other",
+    "loan",
+    "deposit",
+    ...(usesOfficialPrice ? ["officialPrice"] : []),
+    ...(brokerageMode === "amount" ? ["brokerageManual"] : []),
+    ...(regMode === "amount" ? ["registration"] : []),
+  ]);
+
   const outcome = useMemo(() => {
+    if (rejected) return null;
+
     const brokerage: BrokerageChoice =
       brokerageMode === "amount"
         ? {
@@ -78,7 +121,7 @@ export default function InitialCostCalc() {
         isTemporaryTwoHouse,
         isMetroArea,
         officialPriceMan:
-          isMetroArea === false
+          usesOfficialPrice
             ? readWon(state, "officialPrice") / 10_000
             : undefined,
         isRedevelopmentZone,
@@ -90,6 +133,7 @@ export default function InitialCostCalc() {
       rentDepositWon: readWon(state, "deposit"),
     });
   }, [
+    rejected,
     state,
     ownership,
     isAdjustedArea,
@@ -97,31 +141,14 @@ export default function InitialCostCalc() {
     firstHomeReduction,
     isTemporaryTwoHouse,
     isMetroArea,
+    usesOfficialPrice,
     isRedevelopmentZone,
     brokerageMode,
     includeVat,
     regMode,
   ]);
 
-  // 거부된 입력(허용되지 않은 문자)이 있으면 결과를 내지 않는다.
-  // 화면에 보이는 입력만 본다. 중개보수 직접 입력·등기비용 직접 입력·
-  // 시가표준액은 각 선택을 고른 경우에만 쓴다.
-  const rejected = hasMissingInput(state, [
-    "price", "other", "loan", "deposit",
-    ...(isMetroArea === false ? ["officialPrice"] : []),
-    ...(brokerageMode === "amount" ? ["brokerageManual"] : []),
-    ...(regMode === "amount" ? ["registration"] : []),
-  ]) || hasFieldErrorIn(state, [
-    "price",
-    "other",
-    "loan",
-    "deposit",
-    ...(isMetroArea === false ? ["officialPrice"] : []),
-    ...(brokerageMode === "amount" ? ["brokerageManual"] : []),
-    ...(regMode === "amount" ? ["registration"] : []),
-  ]);
-  const result =
-    !rejected && outcome.status === "ok" ? outcome.result : null;
+  const result = outcome?.status === "ok" ? outcome.result : null;
 
   // 인계 링크용 — 엔진에 넘긴 값과 같은 출처를 쓴다
   const priceWon = readWon(state, "price");
@@ -400,7 +427,7 @@ export default function InitialCostCalc() {
       </div>
 
       {/* ── 결과 ── */}
-      {!rejected && outcome.status === "needsInput" && (
+      {outcome?.status === "needsInput" && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
           <p className="font-bold">입력이 더 필요합니다</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -420,19 +447,21 @@ export default function InitialCostCalc() {
 
       {result && (
         <div className="animate-in fade-in slide-in-from-bottom-2 space-y-4 pt-2 duration-300">
-          <ResultCard
-            label="실투자금 (필요한 자기자금)"
-            value={formatUnitApprox(result.equityWon)}
-            sub={
-              result.isEquityNegative
-                ? "대출금과 보증금 합이 총 필요자금을 넘습니다 — 입력을 확인하세요"
-                : "총 필요자금 − 대출금 − 승계 보증금"
-            }
-            highlight={!result.isEquityNegative}
-            danger={result.isEquityNegative}
-          />
+          <div className={CARD_ROW}>
+            <ResultCard
+              label="실투자금 (필요한 자기자금)"
+              value={formatUnitApprox(result.equityWon)}
+              sub={
+                result.isEquityNegative
+                  ? "대출금과 보증금 합이 총 필요자금을 넘습니다 — 입력을 확인하세요"
+                  : "총 필요자금 − 대출금 − 승계 보증금"
+              }
+              highlight={!result.isEquityNegative}
+              danger={result.isEquityNegative}
+            />
+          </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className={CARD_ROW}>
             <ResultCard
               label="총 필요자금"
               value={formatUnitApprox(result.totalRequiredWon)}
@@ -440,63 +469,68 @@ export default function InitialCostCalc() {
             />
             <ResultCard
               label="총 부대비용"
-              value={formatUnit(result.totalExtraCostWon)}
+              value={formatUnitApprox(result.totalExtraCostWon)}
               sub={`매매가의 ${result.extraCostRatioPct.toFixed(2)}%`}
             />
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm">
+          <div className={`rounded-2xl border border-slate-200 bg-white p-5 text-sm ${CARD_PX}`}>
             <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-500">
               부대비용 내역
             </p>
             <dl className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <dt className="text-slate-500">
-                  취득세 합계
+              <div className={COST_ROW}>
+                <dt className={`${COST_LABEL} text-slate-500`}>
+                  취득세 합계{" "}
                   {result.acquisitionDetail.reductionWon > 0 && (
-                    <span className="ml-1 text-xs text-brand-600">
+                    <span className="inline-block text-xs text-brand-600">
                       (감면 {formatKRW(result.acquisitionDetail.reductionWon)})
                     </span>
                   )}
                 </dt>
-                <dd className="font-semibold tabular-nums text-slate-800">
-                  {formatKRW(result.acquisitionTaxWon)}
+                <dd className={`${COST_AMOUNT} font-semibold text-slate-800`}>
+                  <WonAmount won={result.acquisitionTaxWon} />
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-slate-500">
-                  {result.brokerageBandLabel
-                    ? `최대 중개보수 (${result.brokerageBandLabel})`
-                    : "중개보수 (직접 입력)"}
+              <div className={COST_ROW}>
+                <dt className={`${COST_LABEL} text-slate-500`}>
+                  {result.brokerageBandLabel ? (
+                    <>
+                      최대 중개보수{" "}
+                      <span className="inline-block">({result.brokerageBandLabel})</span>
+                    </>
+                  ) : (
+                    "중개보수 (직접 입력)"
+                  )}
                 </dt>
-                <dd className="tabular-nums text-slate-700">
-                  {formatKRW(result.brokerageFeeWon)}
+                <dd className={`${COST_AMOUNT} text-slate-700`}>
+                  <WonAmount won={result.brokerageFeeWon} />
                 </dd>
               </div>
               {result.brokerageVatWon > 0 && (
-                <div className="flex items-center justify-between">
-                  <dt className="text-slate-500">중개보수 부가가치세</dt>
-                  <dd className="tabular-nums text-slate-700">
-                    {formatKRW(result.brokerageVatWon)}
+                <div className={COST_ROW}>
+                  <dt className={`${COST_LABEL} text-slate-500`}>중개보수 부가가치세</dt>
+                  <dd className={`${COST_AMOUNT} text-slate-700`}>
+                    <WonAmount won={result.brokerageVatWon} />
                   </dd>
                 </div>
               )}
-              <div className="flex items-center justify-between">
-                <dt className="text-slate-500">등기·법무 비용</dt>
-                <dd className="tabular-nums text-slate-700">
-                  {formatKRW(result.registrationCostWon)}
+              <div className={COST_ROW}>
+                <dt className={`${COST_LABEL} text-slate-500`}>등기·법무 비용</dt>
+                <dd className={`${COST_AMOUNT} text-slate-700`}>
+                  <WonAmount won={result.registrationCostWon} />
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-slate-500">기타 비용</dt>
-                <dd className="tabular-nums text-slate-700">
-                  {formatKRW(result.otherCostWon)}
+              <div className={COST_ROW}>
+                <dt className={`${COST_LABEL} text-slate-500`}>기타 비용</dt>
+                <dd className={`${COST_AMOUNT} text-slate-700`}>
+                  <WonAmount won={result.otherCostWon} />
                 </dd>
               </div>
-              <div className="flex items-center justify-between border-t border-slate-100 pt-1.5">
-                <dt className="font-bold text-slate-700">= 총 부대비용</dt>
-                <dd className="font-black tabular-nums text-brand-700">
-                  {formatKRW(result.totalExtraCostWon)}
+              <div className={`${COST_ROW} border-t border-slate-100 pt-1.5`}>
+                <dt className={`${COST_LABEL} font-bold text-slate-700`}>= 총 부대비용</dt>
+                <dd className={`${COST_AMOUNT} font-black text-brand-700`}>
+                  <WonAmount won={result.totalExtraCostWon} />
                 </dd>
               </div>
             </dl>
@@ -525,7 +559,7 @@ export default function InitialCostCalc() {
               임대수익률 계산기로 이어서 계산 →
             </Link>
             <p className="mt-1 text-xs text-slate-500">
-              취득 부대비용 {formatUnit(result.totalExtraCostWon)}도 함께
+              취득 부대비용 {formatUnitApprox(result.totalExtraCostWon)}도 함께
               전달되어, 수익률 계산기의 실투자금이 이 화면의 실투자금(
               {formatUnitApprox(result.equityWon)})과 같은 정의로 계산됩니다.
             </p>

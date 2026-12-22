@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import InitialCostCalc from "@/components/calculator/InitialCostCalc";
+import { HOUSING_PAGE_LAYOUT } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "real-estate/initial-cost-calculator",
@@ -90,6 +91,7 @@ const FAQ = [
 
 export default function Page() {
   return (
+    <div className={HOUSING_PAGE_LAYOUT}>
     <CalcShell
       title="부동산 실투자금 계산기"
       description="매매가에 취득세·중개보수·등기비용을 더해 실제로 필요한 현금을 계산하세요."
@@ -189,5 +191,6 @@ export default function Page() {
         { label: "부동산 수익률 계산 방법", href: "/blog/property-yield-guide" },
       ]}
     />
+    </div>
   );
 }

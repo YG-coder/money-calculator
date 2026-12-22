@@ -23,6 +23,7 @@ import {
   roundHalfUpRatio,
   sub,
 } from "@/lib/exactDecimal";
+import { assertHousingMan, assertHousingWon } from "@/lib/housingAmountLimit";
 
 export type OwnershipType = "first" | "second" | "third" | "fourth_plus";
 
@@ -87,6 +88,7 @@ export interface AcquisitionTaxInput {
   isTemporaryTwoHouse?: boolean;
 }
 
+/** 취득가액·시가표준액이 0원 이상 100조원 이하의 원 단위 정수가 아니면 RangeError 를 던진다. */
 export function calcAcquisitionTax(
   input: AcquisitionTaxInput,
 ): AcquisitionTaxResult {
@@ -102,11 +104,14 @@ export function calcAcquisitionTax(
     firstHomeReduction = "none",
     isTemporaryTwoHouse = false,
   } = input;
-  const priceWon = priceMan * 10_000;
+  const priceWon = assertHousingMan("취득가액", priceMan);
 
   const officialPriceWon =
-    exactOfficialPriceWon ??
-    (officialPriceMan === undefined ? undefined : officialPriceMan * 10_000);
+    exactOfficialPriceWon !== undefined
+      ? assertHousingWon("주택 시가표준액", exactOfficialPriceWon)
+      : officialPriceMan === undefined
+        ? undefined
+        : assertHousingMan("주택 시가표준액", officialPriceMan);
   const lowPriceExempt =
     ownership !== "first" &&
     isMetroArea === false &&
