@@ -301,7 +301,7 @@ export default function AcquisitionTaxCalc() {
       {/* 결과 */}
       {result && (
         <div className="animate-in fade-in slide-in-from-bottom-2 space-y-4 pt-2 duration-300">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0 [&_p]:break-keep [&_p]:[overflow-wrap:anywhere]">
             <ResultCard
               label="총 납부 세금"
               value={formatKRW(result.totalTax)}
@@ -315,7 +315,7 @@ export default function AcquisitionTaxCalc() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0 [&_p]:break-keep [&_p]:[overflow-wrap:anywhere]">
             <ResultCard
               label="농어촌특별세"
               value={formatKRW(result.farmSpecialTax)}
@@ -332,27 +332,27 @@ export default function AcquisitionTaxCalc() {
           <div className="rounded-2xl bg-slate-50 border border-slate-100 px-5 py-4 text-sm text-slate-600">
             <p className="font-bold text-slate-800 mb-3">📋 세금 구성 요약</p>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span>취득세 ({result.breakdown.acquisitionTaxRate})</span>
-                <span className="font-semibold tabular-nums text-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <span className="grow basis-0 break-keep">취득세 ({result.breakdown.acquisitionTaxRate})</span>
+                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800 [overflow-wrap:anywhere]">
                   {formatKRW(result.acquisitionTax)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span>농어촌특별세 ({result.breakdown.farmSpecialTaxRate})</span>
-                <span className="font-semibold tabular-nums text-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <span className="grow basis-0 break-keep">농어촌특별세 ({result.breakdown.farmSpecialTaxRate})</span>
+                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800 [overflow-wrap:anywhere]">
                   {formatKRW(result.farmSpecialTax)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span>지방교육세 ({result.breakdown.localEduTaxRate})</span>
-                <span className="font-semibold tabular-nums text-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <span className="grow basis-0 break-keep">지방교육세 ({result.breakdown.localEduTaxRate})</span>
+                <span className="ml-auto min-w-0 break-keep text-right font-semibold tabular-nums text-slate-800 [overflow-wrap:anywhere]">
                   {formatKRW(result.localEduTax)}
                 </span>
               </div>
-              <div className="border-t border-slate-200 pt-2 flex items-center justify-between font-bold text-slate-900">
-                <span>합계</span>
-                <span className="text-brand-600 tabular-nums">
+              <div className="border-t border-slate-200 pt-2 flex flex-wrap items-center justify-between gap-x-2 font-bold text-slate-900">
+                <span className="grow basis-0 break-keep">합계</span>
+                <span className="ml-auto min-w-0 break-keep text-right text-brand-600 tabular-nums [overflow-wrap:anywhere]">
                   {formatKRW(result.totalTax)}
                 </span>
               </div>

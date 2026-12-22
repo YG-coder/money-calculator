@@ -32,9 +32,43 @@ describe("calcAcquisitionTax PR 2a", () => {
   });
 
   it("uses the progressive rate at 700m won", () => {
+    // (7억 × 2/3억 − 3) × 1/100 = 0.016666… → 소수점 넷째 자리 0.0167
     expect(calcAcquisitionTax({ ...base, priceMan: 70_000 }).taxRate).toBe(
-      0.016667,
+      0.0167,
     );
+  });
+
+  // 지방세법 §11①8·§151①1 을 손으로 계산한 값: [만원, 표시 세율, 취득세, 지방교육세, 합계]
+  it.each([
+    [60_000, "1%", 6_000_000, 600_000, 6_600_000],
+    [65_000, "1.33%", 8_645_000, 864_500, 9_509_500],
+    [70_000, "1.67%", 11_690_000, 1_169_000, 12_859_000],
+    [73_000, "1.87%", 13_651_000, 1_365_100, 15_016_100],
+    [75_000, "2%", 15_000_000, 1_500_000, 16_500_000],
+    [80_000, "2.33%", 18_640_000, 1_864_000, 20_504_000],
+    [85_000, "2.67%", 22_695_000, 2_269_500, 24_964_500],
+    [90_000, "3%", 27_000_000, 2_700_000, 29_700_000],
+  ])("rounds the 6~9억 rate itself to four decimals: %i만원 → %s", (priceMan, label, acquisition, education, total) => {
+    const r = calcAcquisitionTax({ ...base, priceMan });
+    expect(r.breakdown.acquisitionTaxRate).toBe(label);
+    expect([r.acquisitionTax, r.localEduTax, r.farmSpecialTax, r.totalTax]).toEqual([acquisition, education, 0, total]);
+  });
+
+  it("uses the same rounded rate on every standard-rate path at 730m won", () => {
+    const paths = [
+      { ownership: "second" as const },
+      { ownership: "second" as const, isAdjustedArea: true, isTemporaryTwoHouse: true },
+      { ownership: "third" as const, isAdjustedArea: true, isMetroArea: false, officialPriceMan: 20_000 },
+    ];
+    for (const path of paths) {
+      const r = calcAcquisitionTax({ ...base, priceMan: 73_000, ...path });
+      expect([r.taxRate, r.totalTax]).toEqual([0.0187, 15_016_100]);
+    }
+    const over85 = calcAcquisitionTax({ ...base, priceMan: 73_000, isOver85: true });
+    expect([over85.farmSpecialTax, over85.totalTax]).toEqual([1_460_000, 16_476_100]);
+    expect(over85.breakdown.localEduTaxRate).toBe("0.187%");
+    const reduced = calcAcquisitionTax({ ...base, priceMan: 73_000, firstHomeReduction: "standard" });
+    expect([reduced.acquisitionTax, reduced.localEduTax, reduced.totalTax]).toEqual([11_651_000, 1_165_100, 12_816_100]);
   });
 
   it("excludes a qualifying non-metro low-price home from heavy tax", () => {

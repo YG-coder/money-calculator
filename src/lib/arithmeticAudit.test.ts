@@ -5,24 +5,34 @@ import { formatKRW } from "./loan";
 
 const firstHome = { ownership: "first" as const, isAdjustedArea: false, isOver85: false, isMetroArea: true };
 
-/** 독립 기준: 지방세법 6~9억 1주택 세율(소수 넷째 자리까지 반올림한 %)을 정수로 계산해 원 미만 내림 */
+/**
+ * 독립 기준: 지방세법 §11①8나 — 세율 (취득가액 × 2/3억원 − 3) × 1/100 을 소수점 이하 다섯째 자리에서
+ * 반올림해 넷째 자리까지 쓰고(7억 3천만원 → 0.0187), 세액은 원 미만 내림. 전부 정수로 계산한다.
+ */
 function expectedFirstHome(priceMan: number) {
   const price = BigInt(priceMan) * BigInt(10_000);
-  // 세율(%) × 10,000 = round((2/3 × 가격/1억 − 3) × 10,000) = round(가격/15,000) − 30,000 (0.5는 올림)
-  const unit = BigInt(15_000);
+  // 세율 × 10,000 = round((가격 × 2 ÷ 3억 − 3) × 100) = round(가격 ÷ 1,500,000) − 300 (0.5는 올림)
+  const unit = BigInt(1_500_000);
   const rounded = price / unit + ((price % unit) * BigInt(2) >= unit ? BigInt(1) : BigInt(0));
-  const pctTimes1e4 = priceMan <= 60_000 ? BigInt(10_000) : priceMan <= 90_000 ? rounded - BigInt(30_000) : BigInt(30_000);
-  const acquisition = (price * pctTimes1e4) / BigInt(1_000_000);
-  const education = (price * pctTimes1e4) / BigInt(10_000_000);
-  return { acquisition: Number(acquisition), education: Number(education) };
+  const rateTimes1e4 = priceMan <= 60_000 ? BigInt(100) : priceMan <= 90_000 ? rounded - BigInt(300) : BigInt(300);
+  const acquisition = (price * rateTimes1e4) / BigInt(10_000);
+  // 지방세법 §151①1: 과세표준 × (세율 × 50%) × 20%
+  const education = (price * rateTimes1e4) / BigInt(100_000);
+  return { rate: Number(rateTimes1e4) / 10_000, acquisition: Number(acquisition), education: Number(education) };
 }
 
 describe("취득세 — 곱셈 경계에서 원 미만 내림이 1원을 더 빼지 않는다", () => {
-  it("6억 488만원 1주택: 취득세 6,245,386원 · 지방교육세 624,538원 · 합계 6,869,924원", () => {
+  it("6억 488만원 1주택(1.03%): 취득세 6,230,264원 · 지방교육세 623,026원 · 합계 6,853,290원", () => {
     const r = calcAcquisitionTax({ ...firstHome, priceMan: 60_488 });
-    expect(r.acquisitionTax).toBe(6_245_386);
-    expect(r.localEduTax).toBe(624_538);
-    expect(r.totalTax).toBe(6_869_924);
+    expect(r.acquisitionTax).toBe(6_230_264);
+    expect(r.localEduTax).toBe(623_026);
+    expect(r.totalTax).toBe(6_853_290);
+  });
+
+  it("6억 2,325만원 1주택(1.16%): 부동소수 곱의 내림은 1원이 빠지지만 취득세는 7,229,700원", () => {
+    expect(Math.floor(623_250_000 * 0.0116)).toBe(7_229_699);
+    const r = calcAcquisitionTax({ ...firstHome, priceMan: 62_325 });
+    expect([r.acquisitionTax, r.localEduTax, r.totalTax]).toEqual([7_229_700, 722_970, 7_952_670]);
   });
 
   it("6억 2,100만원 85㎡ 초과: 취득세 7,079,400원 · 농특세 1,242,000원 · 교육세 707,940원", () => {
@@ -35,9 +45,29 @@ describe("취득세 — 곱셈 경계에서 원 미만 내림이 1원을 더 빼
     for (let priceMan = 60_000; priceMan <= 90_000; priceMan += 1) {
       const r = calcAcquisitionTax({ ...firstHome, priceMan });
       const e = expectedFirstHome(priceMan);
-      if (r.acquisitionTax !== e.acquisition || r.localEduTax !== e.education) mismatches.push(priceMan);
+      if (r.taxRate !== e.rate || r.acquisitionTax !== e.acquisition || r.localEduTax !== e.education) mismatches.push(priceMan);
     }
     expect(mismatches).toEqual([]);
+  });
+
+  it("세율 반올림이 정확히 절반인 경계 200개(6억 75만원부터 150만원 간격)는 모두 올린다", () => {
+    const wrong: number[] = [];
+    let count = 0;
+    for (let priceMan = 60_075; priceMan < 90_000; priceMan += 150) {
+      // k번째 경계의 세율은 1.01% + 0.01%p × k, 1만원 아래는 한 단위 낮다.
+      const units = 101 + count;
+      if (calcAcquisitionTax({ ...firstHome, priceMan }).taxRate !== units / 10_000) wrong.push(priceMan);
+      if (calcAcquisitionTax({ ...firstHome, priceMan: priceMan - 1 }).taxRate !== (units - 1) / 10_000) wrong.push(priceMan - 1);
+      count += 1;
+    }
+    expect(count).toBe(200);
+    expect(wrong).toEqual([]);
+  });
+
+  it("부동소수 세율을 반올림하면 한 단위 낮아지는 경계도 올린다(6억 75만원·6억 225만원·6억 375만원)", () => {
+    for (const [priceMan, rate] of [[60_075, 0.0101], [60_225, 0.0102], [60_375, 0.0103]]) {
+      expect(calcAcquisitionTax({ ...firstHome, priceMan }).taxRate).toBe(rate);
+    }
   });
 
   it("생애최초 감면 후 지방교육세: 2억 4만원 → 남은 취득세 400원, 교육세 40원", () => {
@@ -47,9 +77,9 @@ describe("취득세 — 곱셈 경계에서 원 미만 내림이 1원을 더 빼
     expect(r.totalTax).toBe(440);
   });
 
-  it("6억 488만원 생애최초(200만원) 감면: 취득세 4,245,386원 · 교육세 424,538원", () => {
+  it("6억 488만원 생애최초(200만원) 감면: 취득세 4,230,264원 · 교육세 423,026원", () => {
     const r = calcAcquisitionTax({ ...firstHome, priceMan: 60_488, firstHomeReduction: "standard" });
-    expect([r.acquisitionTax, r.localEduTax, r.totalTax]).toEqual([4_245_386, 424_538, 4_669_924]);
+    expect([r.acquisitionTax, r.localEduTax, r.totalTax]).toEqual([4_230_264, 423_026, 4_653_290]);
   });
 
   it("중과·표준 고정세율 결과는 기존과 같다", () => {

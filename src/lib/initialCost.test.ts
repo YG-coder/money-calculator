@@ -181,6 +181,18 @@ describe("등기·법무 비용 명시 선택", () => {
 });
 
 describe("취득세 엔진 연동", () => {
+  it("매매 7억 3천만 · 1주택: 취득세 1.87% 가 총 필요자금까지 이어진다", () => {
+    const r = run({ housePriceWon: 730_000_000 });
+    if (r.status !== "ok") throw new Error("ok 여야 함");
+    const x = r.result;
+    expect(x.acquisitionDetail.breakdown.acquisitionTaxRate).toBe("1.87%");
+    expect(x.acquisitionTaxWon).toBe(15_016_100); // 13,651,000 + 1,365,100
+    expect(x.brokerageTotalWon).toBe(3_212_000); // 0.4% 2,920,000 + VAT 292,000
+    expect(x.totalExtraCostWon).toBe(19_728_100);
+    expect(x.totalRequiredWon).toBe(749_728_100);
+    expect(x.equityWon).toBe(449_728_100);
+  });
+
   it("PR 2a 의 저가주택 중과 배제가 그대로 반영된다", () => {
     const r = run({
       housePriceWon: 3 * 억,

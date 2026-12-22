@@ -20,6 +20,7 @@ import {
   isPositive,
   mul,
   ratio,
+  roundHalfUpRatio,
   sub,
 } from "@/lib/exactDecimal";
 
@@ -43,22 +44,23 @@ export interface AcquisitionTaxResult {
   };
 }
 
-/** 퍼센트 값을 소수점 넷째 자리까지 반올림 (지방세법 산출세율 규정) */
-function roundTo4(pct: number): number {
-  return Math.round(pct * 10_000) / 10_000;
-}
-
 /**
  * 1주택 구간별 취득세율 (지방세법 §11①8)
  * 6억 이하          → 1%
- * 6억 초과 ~ 9억 이하 → (취득가액(억) × 2/3 − 3) %, 소수점 넷째 자리 반올림
+ * 6억 초과 ~ 9억 이하 → (취득가액 × 2/3억원 − 3) × 1/100.
+ *                    이 세율 자체를 소수점 이하 다섯째 자리에서 반올림해 넷째 자리까지 쓴다.
+ *                    예: 7억 3천만원 → 0.018666… → 0.0187 (1.87%). 퍼센트 값의 넷째 자리가 아니다.
  * 9억 초과          → 3%
+ *
+ * 세율을 0.0001 단위 정수로 바꾸면 취득가액 ÷ 1,500,000 − 300 이다. 300은 정수라
+ * 취득가액 ÷ 1,500,000 만 반올림하면 된다. 부동소수로 계산하면 정확히 절반인 경계
+ * (예: 6억 75만원)에서 한 단위 낮아질 수 있어 유리수로 반올림한다.
  */
 function firstHouseRate(priceWon: number): number {
   if (priceWon <= 600_000_000) return 0.01;
   if (priceWon <= 900_000_000) {
-    const uk = priceWon / 100_000_000;
-    return roundTo4(uk * (2 / 3) - 3) / 100;
+    const rateUnits = roundHalfUpRatio(divInt(ratio(priceWon), 1_500_000)) - 300;
+    return rateUnits / 10_000;
   }
   return 0.03;
 }
@@ -66,7 +68,8 @@ function firstHouseRate(priceWon: number): number {
 function pctStr(r: number): string {
   const v = r * 100;
   if (Number.isInteger(v)) return `${v}%`;
-  // 산출세율과 동일하게 소수점 넷째 자리까지 표시(불필요한 0 제거)
+  // 취득세율은 % 소수점 둘째 자리, 지방교육세율(그 10%)은 셋째 자리에서 끝난다.
+  // 부동소수 잔여만 정리하고 불필요한 0을 없앤다.
   return `${parseFloat(v.toFixed(4))}%`;
 }
 
