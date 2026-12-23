@@ -9,6 +9,7 @@ import { formatKRW, formatUnit } from "@/lib/loan";
 import { calcPropertyYield } from "@/lib/realEstate";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
+import { keepAmounts } from "@/components/calculator/keepAmounts";
 
 const FIELDS = [
   {
@@ -201,12 +202,12 @@ export default function PropertyYieldCalc() {
               분석 결과
             </p>
             <p className="text-xl font-black text-slate-900">
-              {isProfit
+              {keepAmounts(isProfit
                 ? `✅ 월 ${formatKRW(result.monthlyNetIncome)} 순수익 발생`
-                : `⚠️ 월 ${formatKRW(Math.abs(result.monthlyNetIncome))} 손실 예상`}
+                : `⚠️ 월 ${formatKRW(Math.abs(result.monthlyNetIncome))} 손실 예상`)}
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              연간 환산 약 {formatUnit(Math.abs(result.annualNetIncome))}
+              {keepAmounts(`연간 환산 약 ${formatUnit(Math.abs(result.annualNetIncome))}`)}
               {!isProfit && " 손실"}
             </p>
           </div>

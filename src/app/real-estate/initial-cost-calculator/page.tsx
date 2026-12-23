@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import InitialCostCalc from "@/components/calculator/InitialCostCalc";
-import { HOUSING_PAGE_LAYOUT } from "@/components/calculator/zoomLayout";
+import { AMOUNT_TABLE, HOUSING_PAGE_LAYOUT } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "real-estate/initial-cost-calculator",
@@ -119,7 +119,7 @@ export default function Page() {
           </ul>
 
           <h2 className="text-xl font-bold text-slate-900">중개보수 상한요율</h2>
-          <div className="overflow-x-auto">
+          <div className={AMOUNT_TABLE}>
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50">

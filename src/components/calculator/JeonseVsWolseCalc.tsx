@@ -9,6 +9,7 @@ import { calcJeonseVsWolse } from "@/lib/realEstate";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 import SavingBanner from "@/components/calculator/SavingBanner";
+import { keepAmounts } from "@/components/calculator/keepAmounts";
 
 const FIELDS = [
   {
@@ -136,7 +137,7 @@ export default function JeonseVsWolseCalc() {
               분석 결과
             </p>
             <p className="text-xl font-black text-slate-900">
-              {result.isEqual
+              {keepAmounts(result.isEqual
                 ? "⚖️ 두 비용이 같습니다"
                 : result.isBelowOneWon
                   ? result.jeonseIsBetter
@@ -144,14 +145,14 @@ export default function JeonseVsWolseCalc() {
                     : "🏠 월세가 소폭 유리합니다(월 차이 1원 미만)"
                   : result.jeonseIsBetter
                     ? `✅ 전세가 월 ${formatKRW(result.monthlyDiff)} 더 유리`
-                    : `🏠 월세가 월 ${formatKRW(result.monthlyDiff)} 더 유리`}
+                    : `🏠 월세가 월 ${formatKRW(result.monthlyDiff)} 더 유리`)}
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              {result.isEqual
+              {keepAmounts(result.isEqual
                 ? "이 이자율에서는 전세와 월세 중 어느 쪽도 더 유리하지 않습니다"
                 : result.isBelowOneWon
                   ? "연간으로 환산해도 12원 미만 차이입니다"
-                  : `연간으로 환산하면 약 ${formatUnit(result.yearlyDiff)} 차이`}
+                  : `연간으로 환산하면 약 ${formatUnit(result.yearlyDiff)} 차이`)}
             </p>
           </div>
 

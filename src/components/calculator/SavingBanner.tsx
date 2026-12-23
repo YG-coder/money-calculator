@@ -1,5 +1,7 @@
 "use client";
 
+import { keepAmounts } from "./keepAmounts";
+
 interface SavingBannerProps {
   message: string;
   isProfit?: boolean;
@@ -11,7 +13,7 @@ export default function SavingBanner({ message, isProfit = true }: SavingBannerP
       ${isProfit ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200"}`}>
       <span className="text-xl shrink-0">{isProfit ? "💡" : "⚠️"}</span>
       <p className={`text-sm font-semibold leading-relaxed
-        ${isProfit ? "text-emerald-800" : "text-amber-800"}`}>{message}</p>
+        ${isProfit ? "text-emerald-800" : "text-amber-800"}`}>{keepAmounts(message)}</p>
     </div>
   );
 }

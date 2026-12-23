@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import ExchangeCalc from "@/components/calculator/ExchangeCalc";
+import { AMOUNT_TABLE } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "finance/exchange",
@@ -107,7 +108,7 @@ export default function Page() {
             비싸고 팔 때가 싼 이유가 이것이며, 그 차이가 곧 환전 수수료입니다.
           </p>
 
-          <div className="my-4 overflow-x-auto rounded-2xl border border-slate-200">
+          <div className={`my-4 ${AMOUNT_TABLE} rounded-2xl border border-slate-200`}>
             <table className="w-full min-w-[420px] text-sm">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>

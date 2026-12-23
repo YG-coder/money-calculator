@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { WebAppJsonLd, BreadcrumbJsonLd } from "@/components/seo/JsonLd";
 import { BASE_URL } from "@/lib/metadata";
 import RelatedLinks, { type RelatedItem } from "./RelatedLinks";
+import { keepAmounts, keepLabel } from "./keepAmounts";
+import { BOX_PX_3, BOX_X_5, BOX_X_6, EXAMPLES_LAYOUT, INPUT_COLUMNS, PAGE_X, RESULTS_LAYOUT } from "./zoomLayout";
 
 export interface ExampleItem {
   label: string;
@@ -68,7 +70,7 @@ export default function CalcShell({
         />
       )}
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 ${PAGE_X}`}>
 
         {/* ── 브레드크럼 ── */}
         <nav
@@ -113,34 +115,34 @@ export default function CalcShell({
           page.tsx 에서 <CalcShell> 바깥을 다시 <Suspense> 로 감싸지 말 것 — 빌드 검사가 H1 포함을 강제한다.
         */}
         <div className="mx-auto max-w-3xl">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
+          <div className={`bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 ${BOX_X_6} ${INPUT_COLUMNS} ${RESULTS_LAYOUT}`}>
             <Suspense fallback={<CalculatorFallback title={title} />}>{calculator}</Suspense>
           </div>
         </div>
 
         {/* ── 계산 예시 ── */}
         {examples && examples.length > 0 && (
-          <section className="mt-12 mx-auto max-w-3xl">
+          <section className={`mt-12 mx-auto max-w-3xl ${EXAMPLES_LAYOUT}`}>
             <h2 className="text-xl font-black text-slate-800 mb-5">계산 예시</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="examples grid grid-cols-1 md:grid-cols-2 gap-5">
               {examples.map((ex, i) => (
                 <div
                   key={i}
                   className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden"
                 >
-                  <div className="bg-slate-50 border-b border-slate-100 px-5 py-4">
-                    <p className="font-bold text-slate-800 text-sm">{ex.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{ex.desc}</p>
+                  <div className={`bg-slate-50 border-b border-slate-100 px-5 py-4 ${BOX_X_5}`}>
+                    <p className="font-bold text-slate-800 text-sm">{keepAmounts(ex.title)}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{keepAmounts(ex.desc)}</p>
                   </div>
-                  <div className="p-5 space-y-4">
+                  <div className={`p-5 space-y-4 ${BOX_X_5}`}>
                     <div>
                       <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">
                         입력값
                       </p>
-                      <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                      <div className="inputs grid grid-cols-2 gap-x-6 gap-y-1">
                         {ex.inputs.map((inp, j) => (
-                          <div key={j} className="flex items-center justify-between text-sm">
-                            <span className="text-slate-500">{inp.label}</span>
+                          <div key={j} className={`${hasAmount(inp.value)} flex items-center justify-between text-sm`}>
+                            <span className="text-slate-500">{keepLabel(inp.label)}</span>
                             <span className="font-semibold text-slate-800 tabular-nums">
                               {inp.value}
                             </span>
@@ -157,13 +159,13 @@ export default function CalcShell({
                         {ex.results.map((res, j) => (
                           <div
                             key={j}
-                            className={`flex items-center justify-between text-sm rounded-lg px-3 py-1.5
+                            className={`${hasAmount(res.value)} flex items-center justify-between text-sm rounded-lg px-3 py-1.5 ${BOX_PX_3}
                               ${res.highlight
                                 ? "bg-brand-50 text-brand-800 font-bold"
                                 : "text-slate-700"}`}
                           >
                             <span className={res.highlight ? "" : "text-slate-500"}>
-                              {res.label}
+                              {keepLabel(res.label)}
                             </span>
                             <span className="tabular-nums">{res.value}</span>
                           </div>
@@ -172,7 +174,7 @@ export default function CalcShell({
                     </div>
                     {ex.note && (
                       <p className="text-xs text-slate-500 leading-relaxed border-t border-slate-100 pt-3">
-                        💬 {ex.note}
+                        💬 {keepAmounts(ex.note)}
                       </p>
                     )}
                   </div>
@@ -185,7 +187,7 @@ export default function CalcShell({
         {/* ── 이용 안내 / 가이드 (본문 풀폭) ── */}
         {guide && (
           <section className="mt-12 mx-auto max-w-3xl">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
+            <div className={`bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 ${BOX_X_6}`}>
               <h2 className="font-bold text-slate-800 mb-5 flex items-center gap-2 text-lg">
                 <span>📌</span> 이용 안내
               </h2>
@@ -233,6 +235,9 @@ export default function CalcShell({
     </>
   );
 }
+
+/** 예시 값에 숫자가 있으면 EXAMPLES_LAYOUT 의 금액 배치(.item)를 쓴다. */
+const hasAmount = (value: string) => (/\d/.test(value) ? "item" : "");
 
 /** 계산기 영역의 서버 렌더링 대체 표시. JavaScript 실행 후 실제 입력 폼으로 바뀐다. */
 function CalculatorFallback({ title }: { title: string }) {

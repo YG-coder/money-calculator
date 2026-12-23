@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildMetadata } from "@/lib/metadata";
+import { BOX_X_4, BOX_X_8, PAGE_X } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "contact",
@@ -11,19 +12,19 @@ export const metadata: Metadata = buildMetadata({
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+    <div className={`mx-auto max-w-2xl px-4 py-12 sm:px-6 ${PAGE_X}`}>
       <h1 className="mb-2 text-3xl font-black text-slate-900">문의하기</h1>
 
       <p className="mb-8 text-sm text-slate-500">
         서비스 관련 문의, 오류 제보, 기능 개선 제안을 보내주세요.
       </p>
 
-      <div className="space-y-5 rounded-2xl border border-slate-100 bg-white p-8 shadow-sm">
+      <div className={`space-y-5 rounded-2xl border border-slate-100 bg-white p-8 shadow-sm ${BOX_X_8}`}>
         {/* 이메일 */}
-        <div className="flex items-start gap-4 rounded-xl bg-slate-50 p-4">
+        <div className={`flex flex-wrap items-start gap-x-4 rounded-xl bg-slate-50 p-4 ${BOX_X_4}`}>
           <span className="shrink-0 text-2xl">📧</span>
 
-          <div>
+          <div className="flex-1">
             <h2 className="mb-1 font-bold text-slate-800">이메일 문의</h2>
 
             <a
@@ -39,7 +40,7 @@ export default function ContactPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 p-4">
+        <div className={`rounded-xl border border-slate-200 p-4 ${BOX_X_4}`}>
           <h2 className="mb-2 font-bold text-slate-800">
             오류 제보에 포함하면 좋은 정보
           </h2>
@@ -56,10 +57,10 @@ export default function ContactPage() {
         </div>
 
         {/* 버그 */}
-        <div className="flex items-start gap-4 rounded-xl bg-slate-50 p-4">
+        <div className={`flex flex-wrap items-start gap-x-4 rounded-xl bg-slate-50 p-4 ${BOX_X_4}`}>
           <span className="shrink-0 text-2xl">🐛</span>
 
-          <div>
+          <div className="flex-1">
             <h2 className="mb-1 font-bold text-slate-800">
               버그 제보 / 기능 제안
             </h2>
@@ -72,7 +73,7 @@ export default function ContactPage() {
         </div>
 
         {/* 서비스 안내 */}
-        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <div className={`rounded-xl border border-slate-100 bg-slate-50 p-4 ${BOX_X_4}`}>
           <p className="text-xs text-slate-500 leading-relaxed">
             본 서비스는 무료로 제공되며, 금융 계산 결과는 참고용입니다. 실제
             금융 상품과 차이가 있을 수 있으므로 중요한 결정 전 반드시 금융기관을

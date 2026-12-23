@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import JeonseLoanCalc from "@/components/calculator/JeonseLoanCalc";
+import { AMOUNT_TABLE, BOX_X_5 } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "jeonse-loan-calculator",
@@ -77,7 +78,7 @@ export default function Page() {
       calculator={
         <>
           <JeonseLoanCalc />
-          <div className="mt-6 rounded-2xl border border-yellow-200 bg-yellow-50 p-5">
+          <div className={`mt-6 rounded-2xl border border-yellow-200 bg-yellow-50 p-5 ${BOX_X_5}`}>
             <p className="mb-2 text-sm font-bold text-slate-800">
               ⚠️ 전세 보증금이 정말 유리한지 먼저 확인하세요
             </p>
@@ -126,7 +127,7 @@ export default function Page() {
             대출금은 2억 4천만 원입니다. 이 경우 월 이자는 약 80만 원입니다.
           </p>
 
-          <div className="overflow-x-auto">
+          <div className={AMOUNT_TABLE}>
             <table className="w-full border-collapse text-sm">
               <thead className="bg-slate-50">
                 <tr>
@@ -182,7 +183,7 @@ export default function Page() {
             있습니다.
           </p>
 
-          <div className="rounded-2xl bg-blue-50 p-5 text-blue-900">
+          <div className={`rounded-2xl bg-blue-50 p-5 text-blue-900 ${BOX_X_5}`}>
             <p className="font-bold">전세대출 활용 팁</p>
             <p className="mt-2">
               위 계산기에 전세보증금과 금리를 입력해 월 이자 부담을 먼저

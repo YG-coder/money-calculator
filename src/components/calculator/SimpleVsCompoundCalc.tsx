@@ -6,6 +6,7 @@ import { useCalcState } from "@/hooks/useCalcState";
 import { calcSimpleVsCompoundExact } from "@/lib/simpleVsCompoundExact";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
+import { AMOUNT_TABLE } from "@/components/calculator/zoomLayout";
 
 const FIELDS = [
   { key: "principal", kind: "money" as const, defaultValue: "" },
@@ -120,7 +121,7 @@ export default function SimpleVsCompoundCalc() {
           {result.rows.length > 1 && (
             // 표가 가로로 스크롤될 때 키보드로도 이 영역에 초점을 두고 화살표로 스크롤할 수 있게 한다(기본 Tab 순서).
             <div
-              className="overflow-x-auto"
+              className={AMOUNT_TABLE}
               tabIndex={0}
               role="region"
               aria-label="연차별 단리·복리 비교"

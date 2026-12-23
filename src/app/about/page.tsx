@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildMetadata } from "@/lib/metadata";
+import { BOX_X_5, BOX_X_6, BOX_X_8, PAGE_X } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "about",
@@ -12,7 +13,7 @@ export const metadata: Metadata = buildMetadata({
 
 export default function Page() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div className={`mx-auto max-w-3xl px-4 py-12 sm:px-6 ${PAGE_X}`}>
       <h1 className="mb-2 text-3xl font-black text-slate-900">
         머니계산기.kr 소개
       </h1>
@@ -20,7 +21,7 @@ export default function Page() {
         금융 결정을 숫자로 먼저 확인하는 무료 계산 서비스
       </p>
 
-      <div className="space-y-8 rounded-2xl border border-slate-100 bg-white p-8 text-[15px] leading-relaxed text-slate-600 shadow-sm">
+      <div className={`space-y-8 rounded-2xl border border-slate-100 bg-white p-8 text-[15px] leading-relaxed text-slate-600 shadow-sm ${BOX_X_8}`}>
         <section>
           <p>
             <strong className="text-slate-900">
@@ -46,24 +47,25 @@ export default function Page() {
           </p>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-slate-50 p-6">
+        <section className={`rounded-xl border border-slate-200 bg-slate-50 p-6 ${BOX_X_6}`}>
           <h2 className="mb-3 text-lg font-bold text-slate-800">운영자 정보</h2>
+          {/* 이름 옆에 내용이 들어가지 않으면(글자 확대) 내용이 아래 줄로 내려간다 */}
           <dl className="space-y-3 text-sm">
-            <div className="grid grid-cols-[80px_1fr] gap-4">
-              <dt className="font-semibold text-slate-500">운영</dt>
-              <dd className="text-slate-700">
+            <div className="flex flex-wrap gap-x-4">
+              <dt className="w-20 font-semibold text-slate-500">운영</dt>
+              <dd className="flex-1 basis-20 text-slate-700">
                 <strong className="text-slate-900">Incomelab</strong> (인컴랩)
               </dd>
             </div>
-            <div className="grid grid-cols-[80px_1fr] gap-4">
-              <dt className="font-semibold text-slate-500">분야</dt>
-              <dd className="text-slate-700">
+            <div className="flex flex-wrap gap-x-4">
+              <dt className="w-20 font-semibold text-slate-500">분야</dt>
+              <dd className="flex-1 basis-20 text-slate-700">
                 금융·부동산 계산기 개발 및 정보 콘텐츠 운영
               </dd>
             </div>
-            <div className="grid grid-cols-[80px_1fr] gap-4">
-              <dt className="font-semibold text-slate-500">문의</dt>
-              <dd className="text-slate-700">
+            <div className="flex flex-wrap gap-x-4">
+              <dt className="w-20 font-semibold text-slate-500">문의</dt>
+              <dd className="flex-1 basis-20 text-slate-700">
                 <a
                   href="mailto:support@머니계산기.kr"
                   className="text-brand-600 underline underline-offset-2 hover:text-brand-700"
@@ -72,9 +74,9 @@ export default function Page() {
                 </a>
               </dd>
             </div>
-            <div className="grid grid-cols-[80px_1fr] gap-4">
-              <dt className="font-semibold text-slate-500">개시일</dt>
-              <dd className="text-slate-700">2026년 4월</dd>
+            <div className="flex flex-wrap gap-x-4">
+              <dt className="w-20 font-semibold text-slate-500">개시일</dt>
+              <dd className="flex-1 basis-20 text-slate-700">2026년 4월</dd>
             </div>
           </dl>
         </section>
@@ -117,7 +119,7 @@ export default function Page() {
           </ul>
         </section>
 
-        <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
+        <section className={`rounded-xl border border-amber-200 bg-amber-50 p-6 ${BOX_X_6}`}>
           <h2 className="mb-3 text-base font-bold text-amber-900">
             ⚠️ 본 사이트의 한계
           </h2>
@@ -199,7 +201,7 @@ export default function Page() {
           </p>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+        <section className={`rounded-xl border border-slate-200 bg-slate-50 p-5 ${BOX_X_5}`}>
           <h3 className="mb-2 text-sm font-bold text-slate-800">
             🔒 개인정보 보호
           </h3>

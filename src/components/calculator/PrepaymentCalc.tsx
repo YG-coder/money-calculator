@@ -15,6 +15,7 @@ import {
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 import SavingBanner from "@/components/calculator/SavingBanner";
+import { keepAmounts } from "@/components/calculator/keepAmounts";
 
 const FIELDS = [
   {
@@ -224,7 +225,7 @@ function BreakEvenText({
   profitMonth: number | null;
   months: number;
 }) {
-  const strong = (text: string) => <strong className="text-slate-900">{text}</strong>;
+  const strong = (text: string) => <strong className="text-slate-900">{keepAmounts(text)}</strong>;
   if (feeRecoveryMonth === null) {
     return (
       <>

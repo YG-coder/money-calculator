@@ -6,6 +6,7 @@ import { buildMetadata, BASE_URL, SITE_NAME, SITE_AUTHOR } from "@/lib/metadata"
 import { blogPosts } from "@/data/blogPosts";
 import BlogContent from "@/components/blog/BlogContent";
 import { toIsoDate } from "@/lib/date";
+import { BOX_X_5, BOX_X_8, PAGE_X } from "@/components/calculator/zoomLayout";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -47,7 +48,7 @@ export default async function BlogPostPage({ params }: Props) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className={`mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8 ${PAGE_X}`}>
       <Link
         href="/blog"
         className="mb-8 inline-flex items-center gap-1 text-sm text-brand-600 hover:underline"
@@ -55,7 +56,7 @@ export default async function BlogPostPage({ params }: Props) {
         ← 가이드 목록으로
       </Link>
 
-      <article className="rounded-2xl border border-slate-100 bg-white p-8">
+      <article className={`rounded-2xl border border-slate-100 bg-white p-8 ${BOX_X_8}`}>
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-600">
             {post.category}
@@ -81,7 +82,7 @@ export default async function BlogPostPage({ params }: Props) {
 
         {/* 참고 근거 — 글이 실제로 근거로 삼은 것만 표시한다 */}
         {post.sources && post.sources.length > 0 && (
-          <div className="mt-12 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+          <div className={`mt-12 rounded-2xl border border-slate-200 bg-slate-50 p-5 ${BOX_X_5}`}>
             <h2 className="text-sm font-bold text-slate-800">참고 근거</h2>
             <ul className="mt-2.5 space-y-1.5">
               {post.sources.map((src) => (

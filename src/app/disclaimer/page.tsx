@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildMetadata } from "@/lib/metadata";
+import { BOX_X_8, PAGE_X } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "disclaimer",
@@ -12,13 +13,13 @@ export const metadata: Metadata = buildMetadata({
 
 export default function Page() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div className={`mx-auto max-w-3xl px-4 py-12 sm:px-6 ${PAGE_X}`}>
       <h1 className="mb-2 text-3xl font-black text-slate-900">면책 고지</h1>
       <p className="mb-8 text-sm text-slate-500">
         Disclaimer · 최종 갱신: 2026년 10월 3일
       </p>
 
-      <div className="space-y-8 rounded-2xl border border-slate-100 bg-white p-8 text-[15px] leading-relaxed text-slate-600 shadow-sm">
+      <div className={`space-y-8 rounded-2xl border border-slate-100 bg-white p-8 text-[15px] leading-relaxed text-slate-600 shadow-sm ${BOX_X_8}`}>
         {/* 도입 */}
         <section>
           <p>
@@ -37,7 +38,7 @@ export default function Page() {
           <ul className="space-y-2.5 text-sm">
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 본 사이트의 콘텐츠는 한국 금융 시장과 부동산 세제에 관한
                 <strong> 일반적인 정보</strong>이며, 특정 개인이나 거래에 대한
                 맞춤형 자문이 아닙니다.
@@ -45,7 +46,7 @@ export default function Page() {
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 본 사이트는 공인된 금융 자문 기관, 세무사, 변호사가 아니며, 관련
                 법령에 따른 <strong>금융투자업·세무대리업·법무 자문</strong>을
                 수행하지 않습니다.
@@ -53,7 +54,7 @@ export default function Page() {
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 특정 금융 상품, 부동산, 투자 대상을 추천하거나 거래를 권유하지
                 않습니다.
               </span>
@@ -74,24 +75,24 @@ export default function Page() {
           <ul className="space-y-2.5 text-sm">
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>금융기관별 우대금리·가산금리·신용가산료·취급수수료</span>
+              <span className="min-w-0">금융기관별 우대금리·가산금리·신용가산료·취급수수료</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 개인 신용도, 소득 증빙, 거래 실적 등에 따른 한도·금리 차등
               </span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 보유 주택 수, 조정대상지역 지정 여부, 일시적 2주택·생애최초 감면
                 등 세제상 개별 조건
               </span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 정부 정책 변경, 세법 개정, 한국은행 기준금리 조정 등 시점에 따른
                 변동
               </span>
@@ -125,21 +126,21 @@ export default function Page() {
           <ul className="space-y-2.5 text-sm">
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 본 사이트의 정보를 활용한 의사결정의 결과에 대한 모든 책임은
                 <strong> 사용자 본인에게 귀속</strong>됩니다.
               </span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 본 사이트의 정보 사용으로 발생한 직접적·간접적·결과적 손해에
                 대해 본 사이트 운영자는 <strong>책임을 지지 않습니다</strong>.
               </span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 중요한 금융·세무·법률 사항은 반드시 해당 분야의 자격을 갖춘
                 전문가(은행 상담사, 세무사, 변호사 등)와 상담 후 진행해주시기
                 바랍니다.
@@ -161,7 +162,7 @@ export default function Page() {
           <ul className="space-y-2 text-sm">
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 <strong className="text-slate-800">국세청</strong> (
                 <a
                   href="https://www.nts.go.kr"
@@ -176,7 +177,7 @@ export default function Page() {
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 <strong className="text-slate-800">금융감독원</strong> (
                 <a
                   href="https://www.fss.or.kr"
@@ -191,7 +192,7 @@ export default function Page() {
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 <strong className="text-slate-800">한국은행</strong> (
                 <a
                   href="https://www.bok.or.kr"
@@ -206,7 +207,7 @@ export default function Page() {
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 <strong className="text-slate-800">한국부동산원</strong> (
                 <a
                   href="https://www.reb.or.kr"
@@ -221,7 +222,7 @@ export default function Page() {
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 text-brand-600">•</span>
-              <span>
+              <span className="min-w-0">
                 <strong className="text-slate-800">
                   국토교통부 부동산공시가격알리미
                 </strong>{" "}

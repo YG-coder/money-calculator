@@ -7,6 +7,7 @@ import type { RepaymentType } from "@/lib/loan";
 import { calcFixedVsVariableExact } from "@/lib/rateCompareExact";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
+import { AMOUNT_TABLE } from "@/components/calculator/zoomLayout";
 
 const FIELDS = [
   { key: "principal", kind: "money" as const, defaultValue: "" },
@@ -157,7 +158,7 @@ export default function FixedVariableCalc() {
 
           {/* 시나리오 표 — 좁은 화면에서 가로로 스크롤되므로 키보드로도 초점을 두고 화살표로 스크롤할 수 있게 한다(기본 Tab 순서). */}
           <div
-            className="overflow-x-auto"
+            className={AMOUNT_TABLE}
             tabIndex={0}
             role="region"
             aria-label="변동금리 시나리오별 총이자"

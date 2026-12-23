@@ -15,6 +15,8 @@ import {
 } from "@/lib/living";
 import InputField from "@/components/calculator/InputField";
 import ToggleGroup from "@/components/calculator/ToggleGroup";
+import WonAmount from "@/components/calculator/WonAmount";
+import { BOX_X_4 } from "@/components/calculator/zoomLayout";
 
 /** 원 단위 입력의 상식적인 상한. 초과하면 오타로 보고 안내한다. */
 const MAX_WON = 10_000_000; // 1,000만원
@@ -352,7 +354,7 @@ export default function CommuteCostCalc() {
       {result && (
         <div className="space-y-4">
           <p className="text-sm font-bold text-slate-800">한 달 출퇴근비</p>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
             <ScenarioCard title="전부 자가용" scenario={result.allCar} baseline />
             <ScenarioCard
               title="전부 대중교통"
@@ -436,7 +438,7 @@ function ScenarioCard({
 
   return (
     <div
-      className={`flex flex-col gap-3 rounded-2xl border p-4 ${
+      className={`flex flex-col gap-3 rounded-2xl border p-4 ${BOX_X_4} ${
         baseline ? "border-slate-200 bg-slate-50" : "border-brand-200 bg-white"
       }`}
     >
@@ -449,7 +451,7 @@ function ScenarioCard({
 
       <div>
         <p className="text-2xl font-black leading-tight tabular-nums text-slate-900">
-          {formatKRW(scenario.totalWon)}
+          <WonAmount won={scenario.totalWon} />
         </p>
         {baseline ? (
           <p className="mt-1 text-sm font-bold text-slate-500">비교 기준</p>

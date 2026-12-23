@@ -8,6 +8,7 @@ import { formatKRW, formatUnit } from "@/lib/loan";
 import { calcCompoundInterest } from "@/lib/finance";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
+import { AMOUNT_TABLE } from "@/components/calculator/zoomLayout";
 
 const FIELDS = [
   {
@@ -166,7 +167,7 @@ export default function CompoundSavingsCalc() {
               </button>
 
               {showYearly && (
-                <div className="overflow-x-auto rounded-xl border border-slate-100 text-xs">
+                <div className={`${AMOUNT_TABLE} rounded-xl border border-slate-100 text-xs`}>
                   <table className="w-full">
                     <thead className="sticky top-0 bg-slate-50 text-slate-500">
                       <tr>

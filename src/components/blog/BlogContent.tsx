@@ -3,9 +3,12 @@
 // 블로그 본문 렌더러.
 // Block[] 또는 string[] 형식의 content를 받아서 풍부한 마크업으로 렌더링합니다.
 
+import { Fragment } from "react";
 import Link from "next/link";
 import type { Block } from "@/data/blogPosts";
 import { normalizeContent } from "@/data/blogPosts";
+import { keepAmounts } from "@/components/calculator/keepAmounts";
+import { AMOUNT_TABLE, BOX_X_5 } from "@/components/calculator/zoomLayout";
 
 // ─────────────────────────────────────────────────────────────
 // 인라인 마크업 처리
@@ -22,8 +25,13 @@ import { normalizeContent } from "@/data/blogPosts";
  *   [text](https://…)  →  외부 <a target="_blank" rel="noopener noreferrer">
  *
  * 우선순위: 링크 > 굵게 > 기울임 (링크 텍스트가 우선 매칭됨)
+ *
+ * renderText 를 넘기면 평문과 굵은 글자를 그 함수로 그린다(표 칸의 금액·면적을 한 덩어리로 묶을 때 쓴다).
  */
-function renderInline(input: string): React.ReactNode {
+function renderInline(
+  input: string,
+  renderText: (text: string) => React.ReactNode = (text) => text,
+): React.ReactNode {
   if (!input) return null;
 
   // 세 가지 패턴을 한 정규식으로 처리 (왼쪽 → 오른쪽 우선순위로 매칭)
@@ -39,7 +47,7 @@ function renderInline(input: string): React.ReactNode {
 
   while ((match = pattern.exec(input)) !== null) {
     if (match.index > lastIndex) {
-      nodes.push(input.slice(lastIndex, match.index));
+      nodes.push(<Fragment key={key++}>{renderText(input.slice(lastIndex, match.index))}</Fragment>);
     }
 
     if (match[1] !== undefined && match[2] !== undefined) {
@@ -72,7 +80,7 @@ function renderInline(input: string): React.ReactNode {
         );
       }
     } else if (match[3] !== undefined) {
-      nodes.push(<strong key={key++}>{match[3]}</strong>);
+      nodes.push(<strong key={key++}>{renderText(match[3])}</strong>);
     } else if (match[4] !== undefined) {
       nodes.push(<em key={key++}>{match[4]}</em>);
     }
@@ -81,7 +89,7 @@ function renderInline(input: string): React.ReactNode {
   }
 
   if (lastIndex < input.length) {
-    nodes.push(input.slice(lastIndex));
+    nodes.push(<Fragment key={key++}>{renderText(input.slice(lastIndex))}</Fragment>);
   }
 
   return nodes.length === 1 ? nodes[0] : <>{nodes}</>;
@@ -169,7 +177,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
 
     case "table":
       return (
-        <div key={index} className="overflow-x-auto">
+        <div key={index} className={AMOUNT_TABLE}>
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50">
@@ -178,7 +186,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
                     key={i}
                     className="border border-slate-200 p-3 text-left font-bold text-slate-800"
                   >
-                    {renderInline(header)}
+                    {renderInline(header, keepAmounts)}
                   </th>
                 ))}
               </tr>
@@ -191,7 +199,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
                       key={ci}
                       className="border border-slate-200 p-3 text-slate-700"
                     >
-                      {renderInline(cell)}
+                      {renderInline(cell, keepAmounts)}
                     </td>
                   ))}
                 </tr>
@@ -210,7 +218,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
       return (
         <div
           key={index}
-          className={`rounded-2xl border ${styles.box} p-5`}
+          className={`rounded-2xl border ${styles.box} p-5 ${BOX_X_5}`}
         >
           {block.title && (
             <p className={`mb-2 font-bold ${styles.title}`}>

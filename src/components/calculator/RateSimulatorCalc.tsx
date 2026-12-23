@@ -6,6 +6,7 @@ import { hasFieldError } from "@/lib/calcInput";
 import type { RepaymentType } from "@/lib/loan";
 import { calcRateScenariosExact } from "@/lib/rateCompareExact";
 import InputField from "@/components/calculator/InputField";
+import { AMOUNT_TABLE } from "@/components/calculator/zoomLayout";
 
 const FIELDS = [
   { key: "principal", kind: "money" as const, defaultValue: "" },
@@ -119,7 +120,7 @@ export default function RateSimulatorCalc() {
         <div className="animate-in fade-in slide-in-from-bottom-2 space-y-3 pt-2 duration-300">
           {/* 좁은 화면에서 표가 가로로 스크롤되므로 키보드로도 이 영역에 초점을 두고 화살표로 스크롤할 수 있게 한다(기본 Tab 순서). */}
           <div
-            className="overflow-x-auto"
+            className={AMOUNT_TABLE}
             tabIndex={0}
             role="region"
             aria-label="금리 시나리오별 상환 부담"

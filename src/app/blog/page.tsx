@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildMetadata } from "@/lib/metadata";
+import { BOX_X_6 } from "@/components/calculator/zoomLayout";
 import { blogPosts } from "@/data/blogPosts";
 
 export const metadata: Metadata = buildMetadata({
@@ -28,10 +29,10 @@ export default function Page() {
           <Link
             key={post.slug}
             href={`/blog/${post.slug}`}
-            className="group block bg-white rounded-2xl border border-slate-100 shadow-sm
-                       p-6 hover:border-brand-200 hover:shadow-md transition-all duration-200"
+            className={`group block bg-white rounded-2xl border border-slate-100 shadow-sm
+                       p-6 hover:border-brand-200 hover:shadow-md transition-all duration-200 ${BOX_X_6}`}
           >
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3">
               <span className="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">
                 {post.category}
               </span>

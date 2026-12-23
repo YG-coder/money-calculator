@@ -7,6 +7,7 @@ import { calcJeonseLoan, formatKRW, formatUnit } from "@/lib/loan";
 import InputField from "./InputField";
 import ResultCard from "./ResultCard";
 import SavingBanner from "./SavingBanner";
+import { keepAmounts } from "@/components/calculator/keepAmounts";
 
 const FIELDS = [
   {
@@ -214,7 +215,7 @@ export default function JeonseLoanCalc() {
           계산 예시 — 눌러서 바로 적용
         </p>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
           {EXAMPLES.map((ex) => {
             const preview = calcJeonseLoan(
               Number(ex.deposit) * 10_000,
@@ -234,10 +235,10 @@ export default function JeonseLoanCalc() {
                   {ex.label}
                 </p>
                 <p className="text-xs text-slate-500">
-                  보증금 {Number(ex.deposit).toLocaleString()}만원 · {ex.rate}%
+                  {keepAmounts(`보증금 ${Number(ex.deposit).toLocaleString()}만원 · ${ex.rate}%`)}
                 </p>
                 <p className="mt-1.5 text-sm font-black text-slate-800">
-                  월 이자 {formatKRW(preview.monthlyInterest)}
+                  {keepAmounts(`월 이자 ${formatKRW(preview.monthlyInterest)}`)}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   대출 {formatUnit(preview.loanAmount)}

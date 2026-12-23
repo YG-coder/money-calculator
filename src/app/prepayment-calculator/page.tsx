@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import PrepaymentCalc from "@/components/calculator/PrepaymentCalc";
+import { AMOUNT_TABLE } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "prepayment-calculator",
@@ -136,7 +137,7 @@ export default function Page() {
             하지만 중도상환으로 앞으로 줄어드는 이자가 150만 원이라면 실질 이득은 약 90만 원입니다.
           </p>
 
-          <div className="overflow-x-auto">
+          <div className={AMOUNT_TABLE}>
             <table className="w-full border-collapse text-sm">
               <thead>
               <tr className="bg-slate-50">

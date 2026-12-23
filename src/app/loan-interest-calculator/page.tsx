@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { buildMetadata, BASE_URL } from "@/lib/metadata";
 import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import LoanInterestCalc from "@/components/calculator/LoanInterestCalc";
+import { AMOUNT_TABLE } from "@/components/calculator/zoomLayout";
 
 export const metadata: Metadata = buildMetadata({
   slug: "loan-interest-calculator",
@@ -123,7 +124,7 @@ export default function Page() {
             실제 계산 예시
           </h2>
 
-          <div className="overflow-x-auto">
+          <div className={AMOUNT_TABLE}>
             <table className="w-full border-collapse text-sm">
               <thead>
               <tr className="bg-slate-50">
