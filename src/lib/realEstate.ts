@@ -3,7 +3,7 @@
 // formatKRW, formatUnit 은 @/lib/loan 에서 export 되어 있으므로 중복 정의 없음
 
 /* ─────────────────────────────────────────────
-   취득세 계산 (주택 · 2026-08-25 지방세법 기준 검증)
+   취득세 계산 (주택 · 2026-12-25 지방세법 기준 검증)
 ───────────────────────────────────────────── */
 
 import {
@@ -178,6 +178,8 @@ export function calcAcquisitionTax(
       reductionWon = Math.min(acquisitionTaxBeforeReduction, limit);
       acquisitionTax -= reductionWon;
       // 지방교육세 × (1 − 감면액/취득세)를 정수 비율로 계산해 내림한다.
+      // 지방세법 §151①1다목 1)은 '감면율'을 정하는 감면의 계산이다. 한도액을 빼는 이 감면에 관한
+      // 직접적인 공식 근거는 확인하지 못해 기존 방식을 유지하고, 줄이지 않을 때의 합계를 함께 안내한다.
       localEduTax =
         acquisitionTaxBeforeReduction > 0
           ? floorRatio({
@@ -191,6 +193,13 @@ export function calcAcquisitionTax(
       notes.push(
         `생애최초 취득세 감면 ${reductionWon.toLocaleString("ko-KR")}원 적용`,
       );
+      if (acquisitionTax > 0) {
+        notes.push(
+          `지방교육세는 취득세 감면 비율만큼 줄여 계산했습니다. 한도액을 빼는 감면의 지방교육세 계산 방법에 관한 직접적인 공식 근거는 확인하지 못했습니다. 지방교육세를 줄이지 않으면 세금 합계가 ${(
+            acquisitionTax + localEduTaxBeforeReduction
+          ).toLocaleString("ko-KR")}원입니다. 신고 전에 관할 시·군·구청에 확인하세요.`,
+        );
+      }
     }
   }
   const totalTax = acquisitionTax + farmSpecialTax + localEduTax;

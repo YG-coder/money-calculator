@@ -54,3 +54,12 @@ export default function WonAmount({ won }: { won: number }) {
     </>
   );
 }
+
+/** 문장 속 금액("3,500,000원")이 줄 끝에서 둘로 나뉘지 않게 묶는다. 글자 내용은 바꾸지 않는다. */
+export function WonText({ children }: { children: string }) {
+  return children.split(/(\d[\d,]*원)/).map((part, i) =>
+    i % 2 === 0 ? part : (
+      <span key={i} className="whitespace-nowrap">{part}</span>
+    ),
+  );
+}

@@ -13,7 +13,7 @@ import {
 import { housingAmountError } from "@/lib/housingAmountLimit";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
-import WonAmount from "@/components/calculator/WonAmount";
+import WonAmount, { WonText } from "@/components/calculator/WonAmount";
 import { BOX_PX_4, CARD_PX, CARD_ROW, CHOICE_ROW } from "@/components/calculator/zoomLayout";
 
 const FIELDS = [
@@ -247,6 +247,11 @@ export default function AcquisitionTaxCalc() {
               </button>
             ))}
           </div>
+          {isMetroArea && (
+            <p className="text-xs leading-relaxed text-slate-500">
+              수도권은 시가표준액 1억원 이하 주택이 중과에서 제외되지만(지방세법 시행령 제28조의2 제1호 가목) 이 계산기는 반영하지 않습니다. 해당하면 관할 시·군·구청에서 확인하세요.
+            </p>
+          )}
           {!isMetroArea && (
             <>
               <InputField
@@ -295,6 +300,7 @@ export default function AcquisitionTaxCalc() {
           <p className="text-xs leading-relaxed text-slate-500">
             300만원은 인구감소지역 또는 법정 요건을 갖춘 소형 비아파트 등에 한합니다.
             자격을 자동 판정하지 않으므로 관할 시·군·구청에서 확인하세요.
+            2028년 12월 31일까지 취득하는 주택에 적용합니다.
           </p>
         </div>
       )}
@@ -382,7 +388,7 @@ export default function AcquisitionTaxCalc() {
 
           {(result.notes.length > 0 || result.unsupportedReason) && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800">
-              {result.unsupportedReason ?? result.notes.join(" · ")}
+              <WonText>{result.unsupportedReason ?? result.notes.join(" · ")}</WonText>
             </div>
           )}
 
@@ -391,7 +397,10 @@ export default function AcquisitionTaxCalc() {
             일시적 2주택 안내 수정: {TEMPORARY_TWO_HOUSE_GUIDANCE_UPDATED_AT}.
             안내 수정일은 세율·감면 전체의 재검증일이 아닙니다. 생애최초·일시적 2주택 자격과
             시가표준액은 사용자가 확인한 값으로 계산합니다. 상속·증여·법인 취득과 가산세는
-            반영하지 않습니다. 정확한 세금은 관할 시·군·구청 또는 세무사에게 확인하세요.
+            반영하지 않습니다. 고급주택 중과와 출산·양육·미분양·인구감소지역 감면도 반영하지
+            않습니다. 세목마다 <span className="whitespace-nowrap">1원</span> 단위까지 계산하며, 실제로 낼 때는{" "}
+            <span className="whitespace-nowrap">10원</span> 미만 끝수를 버리므로 (지방세기본법 제59조) 몇십 원 안쪽의 차이가 날 수 있습니다. 정확한 세금은 관할
+            시·군·구청 또는 세무사에게 확인하세요.
           </p>
         </div>
       )}

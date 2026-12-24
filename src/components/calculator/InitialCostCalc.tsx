@@ -17,7 +17,7 @@ import { VERIFIED_LOCAL_ORDINANCES } from "@/lib/policy/brokerage";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
 import ToggleGroup from "@/components/calculator/ToggleGroup";
-import WonAmount from "@/components/calculator/WonAmount";
+import WonAmount, { WonText } from "@/components/calculator/WonAmount";
 import { CARD_PX, CARD_ROW } from "@/components/calculator/zoomLayout";
 import Link from "next/link";
 import { initialCostToYieldUrl } from "@/lib/handoff";
@@ -272,7 +272,8 @@ export default function InitialCostCalc() {
             </label>
           ))}
           <p className="text-xs leading-relaxed text-slate-500">
-            취득가액 12억원 이하에 적용됩니다. 자격을 자동 판정하지 않으므로
+            취득가액 12억원 이하에 적용되고, 2028년 12월 31일까지 취득하는 주택이
+            대상입니다. 자격을 자동 판정하지 않으므로
             관할 시·군·구청에서 확인하세요.
           </p>
         </div>
@@ -334,6 +335,11 @@ export default function InitialCostCalc() {
               { value: "non", label: "비수도권" },
             ]}
           />
+          {isMetroArea && (
+            <p className="text-xs leading-relaxed text-slate-500">
+              수도권은 시가표준액 1억원 이하 주택이 중과에서 제외되지만(지방세법 시행령 제28조의2 제1호 가목) 이 계산기는 반영하지 않습니다. 해당하면 관할 시·군·구청에서 확인하세요.
+            </p>
+          )}
           {isMetroArea === false && (
             <>
               <InputField
@@ -594,7 +600,7 @@ export default function InitialCostCalc() {
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
               <ul className="list-disc space-y-1 pl-5">
                 {result.notes.map((n, i) => (
-                  <li key={i}>{n}</li>
+                  <li key={i}><WonText>{n}</WonText></li>
                 ))}
               </ul>
             </div>
@@ -613,6 +619,7 @@ export default function InitialCostCalc() {
           <PolicyNote
             metas={result.metas}
             extra={[
+              "취득세는 세목마다 원 단위까지 계산합니다. 실제로 낼 때는 일의 자리 끝수를 버리므로(지방세기본법 제59조) 몇십 원 안쪽의 차이가 날 수 있습니다.",
               "중개보수는 상한요율 기준 예상 최대 금액입니다. 실제 보수는 그 범위 안에서 협의로 정해지므로 이보다 낮을 수 있습니다.",
               `주택 중개보수는 시·도 조례로 정해집니다. 조례가 국토교통부 상한과 일치함을 확인한 지역은 ${VERIFIED_LOCAL_ORDINANCES.join("·")}이며, 그 외 지역은 해당 시·도 조례를 확인해야 합니다. 이 결과는 국토교통부 상한 기준 참고값입니다.`,
               "등기·법무 비용은 입력하신 금액으로 계산합니다. 국민주택채권 할인율이 매일 달라져 자동 계산하지 않습니다.",
