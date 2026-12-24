@@ -1,14 +1,16 @@
 'use client'
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useCalcState } from "@/hooks/useCalcState";
+import { useKstDate } from "@/hooks/useKstDate";
 import { hasMissingInput, readNum, readWon, isFilled, hasFieldErrorIn } from "@/lib/calcInput";
 import { formatKRW, formatUnit } from "@/lib/loan";
 import {
   calcDsr,
   estimatePrincipalFromDsr,
+  dsrPeriodLine,
+  localPhase2Text,
   DSR_VERIFIED_DATE,
-  LOCAL_MORTGAGE_DEFERRAL_UNTIL,
   type Region,
   type RateType,
   type DsrRepayment,
@@ -20,6 +22,7 @@ import {
   type ExistingDebtInput,
   type DsrEstimateInput,
 } from "@/lib/dsr";
+import { getDsrPolicyPeriod } from "@/lib/policy/dsr";
 import { resolveDsrEstimateDisplay, DSR_BELOW_UNIT_TEXT } from "@/lib/dsrEstimateDisplay";
 import InputField from "@/components/calculator/InputField";
 import ResultCard from "@/components/calculator/ResultCard";
@@ -74,6 +77,17 @@ const trimPct = (n: number) => Number(n.toFixed(2));
 
 export default function DsrCalc() {
   const { state, setValue } = useCalcState(FIELDS);
+
+  // 오늘 날짜(한국시간). 화면을 켜 둔 채 날짜가 바뀌면 아래 계산이 모두 다시 실행된다.
+  const today = useKstDate();
+  const periodLabel = today && (getDsrPolicyPeriod(today)?.label ?? "등록 전 기간");
+  // 화면을 켜 둔 동안 적용 기간이 바뀌었으면 결과 위에 알린다.
+  const [seenPeriod, setSeenPeriod] = useState(periodLabel);
+  const [periodChanged, setPeriodChanged] = useState(false);
+  if (seenPeriod !== periodLabel) {
+    setSeenPeriod(periodLabel);
+    if (seenPeriod) setPeriodChanged(true);
+  }
 
   function selection<K extends SelectionKey>(key: K): [SelectionValue<K>, (v: SelectionValue<K>) => void] {
     const values = SELECTIONS[key] as readonly SelectionValue<K>[];
@@ -175,6 +189,7 @@ export default function DsrCalc() {
   ]);
 
   const checkResult = useMemo(() => {
+    if (!today) return null;
     if (selectionError) return null;
     if (hasFieldErrorIn(state, activeErrorKeys)) return null;
     if (!requiredInputsFilled) return null;
@@ -189,10 +204,12 @@ export default function DsrCalc() {
       existing,
       newLoan,
       limitPercent,
+      asOf: today,
     });
-  }, [state, mode, existing, newLoan, limitPercent, rateFilled, loanKind, activeErrorKeys, requiredInputsFilled, selectionError]);
+  }, [today, state, mode, existing, newLoan, limitPercent, rateFilled, loanKind, activeErrorKeys, requiredInputsFilled, selectionError]);
 
   const estimateInput = useMemo((): DsrEstimateInput | null => {
+    if (!today) return null;
     if (selectionError) return null;
     if (hasFieldErrorIn(state, activeErrorKeys)) return null;
     if (!requiredInputsFilled) return null;
@@ -206,8 +223,9 @@ export default function DsrCalc() {
       existing,
       limitPercent,
       newLoan,
+      asOf: today,
     };
-  }, [state, mode, existing, newLoan, limitPercent, rateFilled, loanKind, activeErrorKeys, requiredInputsFilled, selectionError]);
+  }, [today, state, mode, existing, newLoan, limitPercent, rateFilled, loanKind, activeErrorKeys, requiredInputsFilled, selectionError]);
 
   const estimateResult = useMemo(
     () => (estimateInput ? estimatePrincipalFromDsr(estimateInput) : null),
@@ -217,7 +235,13 @@ export default function DsrCalc() {
   // 정책 레이어가 값을 돌려주지 않는 조건(미선택·미지원·유예 만료)은
   // 임의 대체값 없이 사유를 그대로 화면에 노출한다.
   const active = mode === "check" ? checkResult : estimateResult;
-  const blockedReason = selectionError || (active?.status === "unsupported" ? active.reason : null);
+  // 스트레스 금리 반영 전이라 보류한 경우, 금리와 상관없이 확정되는 값은 그대로 보여 준다.
+  const pending = !selectionError && active?.status === "unsupported" ? (active.pending ?? null) : null;
+  // 기존 부채만으로 목표에 닿았으면 금리가 얼마로 정해지든 추정 가능액이 없다.
+  const pendingNoRoom = pending?.availableForNew !== undefined && pending.availableForNew <= 0;
+  const blockedReason = pendingNoRoom
+    ? null
+    : selectionError || (active?.status === "unsupported" ? active.reason : null);
   const checkOk = checkResult?.status === "ok" ? checkResult.value : null;
   const estimateOk =
     estimateResult?.status === "ok" ? estimateResult.value : null;
@@ -237,6 +261,7 @@ export default function DsrCalc() {
 
   return (
     <div className="space-y-5">
+      <p className="text-xs text-slate-500">{dsrPeriodLine(today)}</p>
       <p className="text-xs text-slate-500">기존 대출·한도·연간 상환액을 입력하세요. 해당 부채가 없으면 각 칸에 0을 직접 입력해야 합니다.</p>
       {/* ── 모드 ── */}
       <ToggleGroup<Mode>
@@ -386,7 +411,7 @@ export default function DsrCalc() {
                 { value: "metro", label: "수도권·규제지역" },
                 { value: "local", label: "지방(비규제)" },
               ]}
-              hint={`지방 주담대는 ${LOCAL_MORTGAGE_DEFERRAL_UNTIL}까지 2단계(스트레스 0.75%)가 유예 적용됩니다.`}
+              hint={localPhase2Text()}
             />
             <ToggleGroup<RateType>
               label="금리 유형"
@@ -527,11 +552,53 @@ export default function DsrCalc() {
         ]}
       />
 
+      {/* ── 화면을 켜 둔 사이 적용 기간이 바뀜 ── */}
+      {periodChanged && active && (
+        <div role="status" className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm leading-relaxed text-blue-900">
+          날짜가 바뀌어 {periodLabel} 기준으로 다시 확인했습니다. 앞서 본 결과와 다를 수 있습니다.
+        </div>
+      )}
+
       {/* ── 계산 차단 안내 ── */}
       {blockedReason && (
         <div role="status" aria-live="polite" className="animate-in fade-in slide-in-from-bottom-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-800 duration-300">
-          <p className="mb-1 font-semibold">이 조건은 계산하지 않습니다</p>
+          <p className="mb-1 font-semibold">
+            {pending ? "스트레스 금리 반영 전이라 보류했습니다" : "이 조건은 계산하지 않습니다"}
+          </p>
           <p>{blockedReason}</p>
+        </div>
+      )}
+
+      {/* ── 보류 중에도 확정되는 값: DSR 확인 ── */}
+      {pending?.normal && (
+        <div className="space-y-4">
+          <div className={DSR_CARD_ROW}>
+            <ResultCard label="일반 DSR" value={`${pending.normal.dsr.toFixed(1)}%`} sub="실제 대출 금리 기준" />
+            <ResultCard label="스트레스 DSR" value="계산 보류" sub={`${pending.periodLabel} 스트레스 금리 반영 전`} />
+          </div>
+          <div className={DSR_CARD_ROW}>
+            <ResultCard label="기존 부채 연간 원리금" value={formatUnit(pending.existingAnnualDebt)} />
+            <ResultCard label="신규 대출 연간 원리금" value={formatUnit(pending.normal.newAnnualDebt)} sub="실제 대출 금리 기준" />
+          </div>
+          <div className={`rounded-2xl border p-4 text-sm ${pending.normal.exceeded ? "border-red-200 bg-red-50 text-red-700" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+            {pending.normal.exceeded
+              ? `일반 DSR만으로 선택한 기준(${limitPercent}%)을 넘습니다. 스트레스 금리가 정해져도 기준 이내가 되지 않습니다.`
+              : `일반 DSR은 선택한 기준(${limitPercent}%) 이내지만, 심사는 스트레스 DSR로 하므로 통과 여부는 아직 알 수 없습니다.`}
+          </div>
+        </div>
+      )}
+
+      {/* ── 보류 중에도 확정되는 값: 추정 가능액 ── */}
+      {pendingNoRoom && (
+        <div role="status" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          기존 부채가 이미 목표 DSR({limitPercent}%) 한도에 도달해, DSR 기준
+          추정 가능액이 없습니다.
+        </div>
+      )}
+      {pending?.availableForNew !== undefined && !pendingNoRoom && (
+        <div className={DSR_CARD_ROW}>
+          <ResultCard label="DSR 기준 추정 가능액" value="계산 보류" sub={`${pending.periodLabel} 스트레스 금리 반영 전`} />
+          <ResultCard label="연간 상환여력" value={formatUnit(pending.availableForNew)} sub="목표 DSR − 기존 부채" />
         </div>
       )}
 
@@ -598,7 +665,17 @@ export default function DsrCalc() {
             {checkOk.exceeded ? (
               <p>
                 스트레스 DSR이 선택한 기준({limitPercent}%)을{" "}
-                <strong>{checkOk.exceedByPct.toFixed(1)}%p</strong> 초과합니다.
+                {checkOk.exceedByPct.toFixed(1) === "0.0" ? (
+                  // 반올림하면 0.0%p 로 보이는 실제 초과
+                  <>
+                    <strong>0.05%p 미만</strong>으로 근소하게 초과합니다. 위에 표시된
+                    비율은 반올림한 값입니다.
+                  </>
+                ) : (
+                  <>
+                    <strong>{checkOk.exceedByPct.toFixed(1)}%p</strong> 초과합니다.
+                  </>
+                )}
               </p>
             ) : (
               <p>

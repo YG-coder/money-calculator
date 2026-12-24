@@ -5,7 +5,17 @@ import CalcShell, { type CalcExample } from "@/components/calculator/CalcShell";
 import DsrCalc from "@/components/calculator/DsrCalc";
 import { DSR_PAGE_LAYOUT } from "@/components/calculator/zoomLayout";
 import { DSR_VERIFIED_DATE } from "@/lib/dsr";
-import { MORTGAGE_PRODUCT_POLICY } from "@/lib/policy/dsr";
+import {
+  DSR_PERIOD_2027_H1,
+  DSR_POLICY_PERIODS,
+  MORTGAGE_RATIO_BANDS,
+  getMortgageStressRatePct,
+  isStressRateAnnounced,
+} from "@/lib/policy/dsr";
+
+// 아래 안내는 기간별 정책 데이터에서 만든다. 2027년 상반기 금리를 데이터에 반영하면 문구와 표도 함께 바뀐다.
+const NEXT_HALF_ANNOUNCED = isStressRateAnnounced(DSR_PERIOD_2027_H1);
+const REGION_LABEL = { metro: "수도권·규제지역", local: "지방(비규제지역)" } as const;
 
 export const metadata: Metadata = buildMetadata({
   slug: "dsr-calculator",
@@ -25,7 +35,7 @@ export const metadata: Metadata = buildMetadata({
 const EXAMPLES: CalcExample[] = [
   {
     title: "DSR 확인 · 수도권 주담대 변동금리",
-    desc: "연소득 5,000만원, 신규 3억원, 연 4.5% 변동, 360개월 원리금균등, 기준 40%",
+    desc: "연소득 5,000만원, 신규 3억원, 연 4.5% 변동, 360개월 원리금균등, 기준 40% (2026년 하반기 스트레스 금리)",
     inputs: [
       { label: "연소득", value: "5,000만원" },
       { label: "신규 대출", value: "30,000만원" },
@@ -41,7 +51,7 @@ const EXAMPLES: CalcExample[] = [
   },
   {
     title: "추정 가능액 · 같은 소득·조건",
-    desc: "연소득 5,000만원, 목표 40%, 연 4.5% 변동, 360개월, 수도권 주담대",
+    desc: "연소득 5,000만원, 목표 40%, 연 4.5% 변동, 360개월, 수도권 주담대 (2026년 하반기 스트레스 금리)",
     inputs: [
       { label: "연소득", value: "5,000만원" },
       { label: "목표 DSR", value: "40%" },
@@ -56,7 +66,7 @@ const EXAMPLES: CalcExample[] = [
   },
   {
     title: "신용대출 · 1억원 경계와 금리유형",
-    desc: "연소득 6,000만원, 신규 신용대출 1억 5,000만원, 연 5.5% 일시상환, 기준 40%",
+    desc: "연소득 6,000만원, 신규 신용대출 1억 5,000만원, 연 5.5% 일시상환, 기준 40% (2026년 하반기 스트레스 금리)",
     inputs: [
       { label: "연소득", value: "6,000만원" },
       { label: "신규 신용대출", value: "15,000만원" },
@@ -75,7 +85,11 @@ const EXAMPLES: CalcExample[] = [
 const FAQ = [
   {
     q: "혼합형·주기형은 어떤 기간을 입력하나요?",
-    a: "혼합형은 대출 실행 후 처음 금리가 고정되는 기간, 주기형은 금리가 다시 정해지는 주기를 개월로 입력합니다. 남은 기간이 아닌 계약의 약정 기간을 사용합니다. 60개월 미만이면 변동형과 같은 스트레스 금리를 적용하고, 60개월 이상이면 약정 대출만기 대비 30%·50%·70% 경계로 구분합니다. 70% 이상은 미적용입니다. 현재 표는 2026년 7월 1일부터 12월 31일까지 유효하며, 이후에는 새 기준 확인 전까지 계산하지 않습니다.",
+    a:
+      "혼합형은 대출 실행 후 처음 금리가 고정되는 기간, 주기형은 금리가 다시 정해지는 주기를 개월로 입력합니다. 남은 기간이 아닌 계약의 약정 기간을 사용합니다. 60개월 미만이면 변동형과 같은 스트레스 금리를 적용하고, 60개월 이상이면 약정 대출만기 대비 30%·50%·70% 경계로 구분합니다. 70% 이상은 미적용입니다. " +
+      (NEXT_HALF_ANNOUNCED
+        ? "적용 금리표는 반기마다 정해지며, 2026년 하반기와 2027년 상반기 표를 반영했습니다."
+        : "적용 금리표는 반기마다 정해집니다. 2026년 7월 1일부터 12월 31일까지의 표를 반영했고, 2027년 상반기는 스트레스 금리를 반영하기 전까지 70% 이상처럼 금리와 상관없는 경우만 계산합니다."),
   },
   {
     q: "일반 DSR과 스트레스 DSR은 무엇이 다른가요?",
@@ -87,7 +101,12 @@ const FAQ = [
   },
   {
     q: "지방 주택담보대출은 왜 스트레스 금리가 낮게 나오나요?",
-    a: "수도권·규제지역 주담대는 3단계 스트레스 DSR(변동형 기준 3.0%)이 적용되지만, 지방(비규제) 주담대는 지방 주택시장 상황을 고려해 2단계 수준(0.75%)이 유예 적용되고 있습니다. 이 유예는 2026년 12월 31일까지로, 이후 기준이 바뀔 수 있으니 실제 신청 시점의 공시를 확인하세요.",
+    a:
+      "수도권·규제지역 주담대에는 3단계 스트레스 DSR이, 지방(비규제) 주담대에는 지방 부동산·건설경기 상황을 고려해 더 낮은 2단계가 적용됩니다. 2026년 하반기 변동형 기준으로 수도권·규제지역은 3.0%p, 지방은 0.75%p입니다. " +
+      "금융위원회는 2027년 6월 30일까지 지방 주담대에 2단계를 유지한다고 발표하고 2026년 12월 18일 행정지도 변경을 예고했습니다(공고 제2026-848호). " +
+      (NEXT_HALF_ANNOUNCED
+        ? "이후 기준은 바뀔 수 있으니 실제 신청 시점의 공시를 확인하세요."
+        : "2027년 상반기에 적용할 금리는 은행연합회 공시로 정해지므로, 실제 신청 시점의 공시를 확인하세요."),
   },
   {
     q: "신용대출도 DSR에 포함되나요?",
@@ -95,7 +114,7 @@ const FAQ = [
   },
   {
     q: "전세자금대출도 DSR에 포함되나요?",
-    a: "조건에 따라 다릅니다. 무주택자가 받는 전세자금대출은 원칙적으로 DSR 산정에서 제외됩니다. 1주택자가 수도권·규제지역에서 임차인으로 받는 전세대출은 이자상환분만 DSR에 반영됩니다. 버팀목·은행과 지자체 간 협약 등 정책 목적 전세대출은 제외됩니다. 2025년 10월 28일까지 계약 체결과 계약금 납부 증빙, 대출 신청 접수 등 경과요건을 갖춘 경우 종전 규정이 적용될 수 있습니다. 계속 거주하면서 만기만 연장하는 경우와 증액하는 경우도 다릅니다. 이 조건은 2026년 8월 변경 시행 지침에서 확인했으며, 자동 판정하지 않으므로 금융회사 확인 후 선택하세요. 그 밖의 조건은 이 계산기가 자동으로 판정하지 않으므로 금융회사에 확인하세요.",
+    a: "조건에 따라 다릅니다. 무주택자가 받는 전세자금대출은 원칙적으로 DSR 산정에서 제외됩니다. 1주택자가 수도권·규제지역에서 임차인으로 받는 전세대출은 이자상환분만 DSR에 반영됩니다. 버팀목·은행과 지자체 간 협약 등 정책 목적 전세대출은 제외됩니다. 2025년 10월 28일까지 계약 체결과 계약금 납부 증빙, 대출 신청 접수 등 경과요건을 갖춘 경우 종전 규정이 적용될 수 있습니다. 계속 거주하면서 만기만 연장하는 경우와 증액하는 경우도 다릅니다. 이 조건은 2026년 8월 31일 변경 시행된 행정지도(유효기간 2027년 2월 28일까지)에서 확인했으며, 자동 판정하지 않으므로 금융회사 확인 후 선택하세요. 그 밖의 조건은 이 계산기가 자동으로 판정하지 않으므로 금융회사에 확인하세요.",
   },
   {
     q: "마이너스통장은 얼마로 잡히나요?",
@@ -156,50 +175,64 @@ export default function Page() {
             적용되고, 순수고정형은 스트레스 금리가 적용되지 않습니다.
           </p>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="기간별 변동형 스트레스 금리표">
             <table className="w-full border-collapse text-sm">
+              <caption className="pb-2 text-left font-semibold">변동형 스트레스 금리 · 단위 %p</caption>
               <thead>
                 <tr className="bg-slate-50">
-                  <th className="border border-slate-200 p-3 text-left">
-                    구분
-                  </th>
-                  <th className="border border-slate-200 p-3 text-left">
-                    변동형 스트레스 금리
-                  </th>
-                  <th className="border border-slate-200 p-3 text-left">
-                    비고
-                  </th>
+                  <th scope="col" className="border border-slate-200 break-keep p-2 text-left">구분</th>
+                  {DSR_POLICY_PERIODS.map((period) => (
+                    <th key={period.label} scope="col" className="border border-slate-200 break-keep p-2 text-left">
+                      {period.label}
+                      <span className="block text-xs font-normal text-slate-500">
+                        <span className="inline-block whitespace-nowrap">{period.rate.effectiveFrom}~</span>
+                        <span className="inline-block whitespace-nowrap">{period.rate.effectiveUntil}</span>
+                      </span>
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
+                {(["metro", "local"] as const).map((region) => (
+                  <tr key={region}>
+                    <th scope="row" className="border border-slate-200 break-keep p-2 text-left font-semibold">
+                      {region === "metro" ? "수도권·규제지역 주담대" : "지방 (비규제) 주담대"}
+                    </th>
+                    {DSR_POLICY_PERIODS.map((period) => {
+                      const pct = getMortgageStressRatePct({ region, asOf: period.rate.effectiveFrom });
+                      return (
+                        <td key={period.label} className="border border-slate-200 break-keep p-2">
+                          {pct === null ? "금리 반영 전" : pct.toFixed(region === "metro" ? 1 : 2)}
+                          <span className="block text-xs text-slate-500">
+                            {region === "metro"
+                              ? `3단계 · 하한 ${period.metroMinimumPct.toFixed(1)}`
+                              : `2단계 · 스트레스 금리의 ${period.localPhaseRatio * 100}%`}
+                          </span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
                 <tr>
-                  <td className="border border-slate-200 p-3 font-semibold">
-                    수도권·규제지역 주담대
-                  </td>
-                  <td className="border border-slate-200 p-3">3.0%</td>
-                  <td className="border border-slate-200 p-3">3단계 하한</td>
-                </tr>
-                <tr>
-                  <td className="border border-slate-200 p-3 font-semibold">
-                    지방(비규제) 주담대
-                  </td>
-                  <td className="border border-slate-200 p-3">0.75%</td>
-                  <td className="border border-slate-200 p-3">
-                    2단계 유예 (~2026-12-31)
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border border-slate-200 p-3 font-semibold">
-                    순수고정형
-                  </td>
-                  <td className="border border-slate-200 p-3">0%</td>
-                  <td className="border border-slate-200 p-3">
-                    만기까지 고정 시 미적용
-                  </td>
+                  <th scope="row" className="border border-slate-200 break-keep p-2 text-left font-semibold">순수고정형</th>
+                  {DSR_POLICY_PERIODS.map((period) => (
+                    <td key={period.label} className="border border-slate-200 break-keep p-2">
+                      미적용
+                      <span className="block text-xs text-slate-500">만기까지 고정</span>
+                    </td>
+                  ))}
                 </tr>
               </tbody>
             </table>
           </div>
+          {!NEXT_HALF_ANNOUNCED && (
+            <p>
+              금융위원회는 2027년 상반기 스트레스 금리를 2026년 12월 말 은행연합회가 고시한다고 밝혔습니다. 이
+              금리를 확인해 반영하기 전까지, 2027년 1월 1일 이후에는 변동형처럼 금리가 필요한 계산을 보류합니다.
+              순수고정형, 고정기간이 5년 이상이면서 만기의 70% 이상인 대출, 신용대출 총잔액 1억원 이하, 5년 이상 고정 신용대출은 스트레스
+              금리가 적용되지 않아 그대로 계산합니다.
+            </p>
+          )}
           <p className="text-sm text-slate-500">
             ※ 기준일 {DSR_VERIFIED_DATE}. 지방은 서울·경기·인천 외 비규제지역입니다.
             혼합·주기형도 고정기간 또는 금리변동주기가 5년(60개월) 미만이면 변동형 기준입니다.
@@ -211,36 +244,46 @@ export default function Page() {
             비중은 해당 기간을 약정 대출만기로 나눈 값입니다. 예를 들어 30년 만기에서
             5년은 30% 미만, 9년은 30%, 15년은 50%, 21년은 70%입니다.
           </p>
-          {(["metro", "local"] as const).map((region) => (
-            <div key={region} className="overflow-x-auto" tabIndex={0} role="region"
-              aria-label={`${region === "metro" ? "수도권·규제지역" : "지방 비규제지역"} 혼합·주기형 금리표`}>
-              <table className="w-full border-collapse text-sm">
-                <caption className="pb-2 text-left font-semibold">
-                  {region === "metro" ? "수도권·규제지역" : "지방(비규제지역)"} · 단위 %p
-                </caption>
-                <thead>
-                  <tr className="bg-slate-50">
-                    <th scope="col" className="border border-slate-200 p-2 text-left">만기 대비 비중</th>
-                    <th scope="col" className="border border-slate-200 p-2 text-left">혼합형</th>
-                    <th scope="col" className="border border-slate-200 p-2 text-left">주기형</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {MORTGAGE_PRODUCT_POLICY.bands.map((band) => (
-                    <tr key={band.minSharePct}>
-                      <th scope="row" className="border border-slate-200 p-2 text-left font-normal">{band.label}</th>
-                      <td className="border border-slate-200 p-2">{band[region].hybrid === 0 ? "미적용" : band[region].hybrid.toFixed(2)}</td>
-                      <td className="border border-slate-200 p-2">{band[region].periodic === 0 ? "미적용" : band[region].periodic.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))}
+          {DSR_POLICY_PERIODS.map((period) =>
+            (["metro", "local"] as const).map((region) => {
+              const caption = `${period.label} ${REGION_LABEL[region]}`;
+              const cell = (value: number) =>
+                value === 0 ? "미적용" : period.productTable ? value.toFixed(2) : `${value}%`;
+              return (
+                <div key={caption} className="overflow-x-auto" tabIndex={0} role="region"
+                  aria-label={`${caption} 혼합·주기형 표`}>
+                  <table className="w-full border-collapse text-sm">
+                    <caption className="pb-2 text-left font-semibold">
+                      {caption} · {period.productTable ? "단위 %p" : "적용비율(스트레스 금리 반영 전)"}
+                    </caption>
+                    <thead>
+                      <tr className="bg-slate-50">
+                        <th scope="col" className="border border-slate-200 p-2 text-left">만기 대비 비중</th>
+                        <th scope="col" className="border border-slate-200 p-2 text-left">혼합형</th>
+                        <th scope="col" className="border border-slate-200 p-2 text-left">주기형</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(period.productTable?.bands ?? MORTGAGE_RATIO_BANDS).map((band) => (
+                        <tr key={band.minSharePct}>
+                          <th scope="row" className="border border-slate-200 p-2 text-left font-normal">{band.label}</th>
+                          <td className="border border-slate-200 p-2">{cell(band[region].hybrid)}</td>
+                          <td className="border border-slate-200 p-2">{cell(band[region].periodic)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            }),
+          )}
           <p className="text-sm text-slate-500">
-            적용기간: {MORTGAGE_PRODUCT_POLICY.effectiveFrom}~{MORTGAGE_PRODUCT_POLICY.effectiveUntil}.
-            <a href="https://portal.kfb.or.kr/compare/stress_loan.php" className="underline">은행연합회 공시</a>의
-            실제 적용값을 사용합니다. 이후 기준을 확인하기 전에는 계산을 차단합니다.
+            금리는 <a href="https://portal.kfb.or.kr/compare/stress_loan.php" className="underline">은행연합회 공시</a>의
+            실제 적용값을 사용합니다. 2027년 상반기 적용비율은 금융위원회{" "}
+            <a href="https://www.fsc.go.kr/no010101/88341" className="underline">2026년 12월 10일 발표</a>와{" "}
+            <a href="https://better.fsc.go.kr/fsc_new/status/adminMap/PrvntcDetail.do?muNo=144&postNo=5563&stNo=11" className="underline">12월 18일 예고</a>
+            {DSR_PERIOD_2027_H1.guidance === "announced" ? "를 따르며, 최종 시행문은 확인 전입니다." : "를 따릅니다."}{" "}
+            등록하지 않은 기간은 계산하지 않습니다.
             정책대출·규제지역 지정·계약일 경과조치·업권별 예외는 자동 판정하지 않으므로 금융회사 확인이 필요합니다.
           </p>
 

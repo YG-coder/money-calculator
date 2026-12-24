@@ -19,7 +19,8 @@
 //   · 적격 분할상환 신용대출의 상품별 적격 분할상환 자동 판정
 //       → 사용자가 실제 연간 원리금을 직접 입력
 //   · 전세자금대출의 '그 밖의 조건'
-//   · 지방 주담대 유예 만료 이후 기준
+//   · 등록하지 않은 기간(2027-07-01 이후 등)
+//   · 아직 공시되지 않은 스트레스 금리가 필요한 계산 (금리와 무관한 값은 그대로 계산)
 // ─────────────────────────────────────────────
 
 import {
@@ -27,18 +28,31 @@ import {
   equalPaymentMonthly,
   principalFromPayment,
 } from "@/lib/loan";
+import { mul, ratio, sub, div } from "@/lib/exactDecimal";
+import {
+  exactCapacity,
+  exactCreditDebt,
+  exactMortgageDebt,
+  ratioSign,
+  ratioToNumber,
+  type Ratio,
+} from "@/lib/dsrExact";
 import {
   DSR_POLICY_META,
   getMortgageProductStressRatePct,
+  getMortgageStressRatePct,
   mortgagePeriodError,
-  MORTGAGE_PRODUCT_POLICY,
+  MINIMUM_FIXED_MONTHS,
   getCreditStressRatePct,
-  isStressRateEffective,
-  STRESS_RATE,
+  getDsrPolicyPeriod,
+  isStressRateAnnounced,
+  DSR_POLICY_PERIODS,
+  JEONSE_ONE_HOUSE_RULE_UNTIL,
   CREDIT_ASSESSMENT_TERM_YEARS,
   CREDIT_STRESS_GATE_WON,
   LOCAL_MORTGAGE_DEFERRAL_UNTIL,
   DSR_LIMIT,
+  type DsrPolicyPeriod,
   type MortgageRegion,
   type MortgageRateType,
   type CreditFixedTerm,
@@ -84,9 +98,48 @@ export const DSR_VERIFIED_DATE = DSR_POLICY_META.verifiedAt;
  * (lib/policy/types 의 lookupPolicy 와 같은 규약)
  */
 export type DsrOutcome<T> =
-  { status: "ok"; value: T } | { status: "unsupported"; reason: string };
+  | { status: "ok"; value: T }
+  | {
+      status: "unsupported";
+      reason: string;
+      /** 스트레스 금리 공시 전이라 보류한 경우에만 있다. 금리와 무관하게 확정되는 값만 담는다. */
+      pending?: DsrPendingRate;
+    };
 
-/** 오늘(Asia/Seoul) YYYY-MM-DD. 유예 만료 판정에 쓴다. */
+/** 스트레스 금리를 아직 반영하지 않아 보류한 계산에서, 금리와 상관없이 알 수 있는 값 */
+export interface DsrPendingRate {
+  /** 보류한 기간 이름 (예: "2027년 상반기") */
+  periodLabel: string;
+  existingAnnualDebt: number; // 원
+  /** DSR 확인 모드만: 실제 대출 금리 기준 값 */
+  normal?: { newAnnualDebt: number; dsr: number; exceeded: boolean };
+  /** 추정 모드만: 목표 DSR 까지 남은 연간 상환여력 (원, ≥0) */
+  availableForNew?: number;
+}
+
+/** 계산기 위쪽에 보이는 적용 기준 한 줄. asOf 가 비면(서버 HTML) 날짜를 단정하지 않는다. */
+export function dsrPeriodLine(asOf: string): string {
+  if (!asOf) return "적용 기준: 오늘 날짜(한국시간)에 해당하는 스트레스 DSR 기준";
+  const period = getDsrPolicyPeriod(asOf);
+  if (!period) return "적용 기준: 오늘 날짜에 해당하는 스트레스 DSR 기준이 아직 등록되지 않았습니다.";
+  const range = `적용 기준: ${period.label} (${period.rate.effectiveFrom}~${period.rate.effectiveUntil})`;
+  return isStressRateAnnounced(period)
+    ? range
+    : `${range} · 스트레스 금리 반영 전이라 금리가 필요한 계산은 보류합니다.`;
+}
+
+/** 지방 주담대 2단계 안내. 반영된 기간은 금리를, 반영 전 기간은 반영 전임을 적는다. */
+export function localPhase2Text(): string {
+  const parts = DSR_POLICY_PERIODS.map((period) => {
+    const pct = getMortgageStressRatePct({ region: "local", asOf: period.rate.effectiveFrom });
+    return pct === null
+      ? `${period.label} 2단계 유지 예고(~${period.localPhase2Until}), 금리 반영 전`
+      : `${period.label} ${pct}%p`;
+  });
+  return `지방 주담대에는 수도권보다 낮은 2단계 스트레스 금리가 적용됩니다(${parts.join(" / ")}).`;
+}
+
+/** 오늘(Asia/Seoul) YYYY-MM-DD. 기간 판정에 쓴다. */
 export function todayKst(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
@@ -114,17 +167,19 @@ export function getEffectiveStressRate(params: {
 }): DsrOutcome<number> {
   const asOf = params.asOf ?? todayKst();
 
-  // 반기 적용 기간이 끝나면 금리유형과 무관하게 계산하지 않는다.
-  // "순수고정은 스트레스 0" 도 현행 행정지도의 규율이므로, 다음 발표를
-  // 확인하기 전에는 그 규율이 유지된다고 단정할 수 없다.
-  if (!isStressRateEffective(asOf)) {
-    return { status: "unsupported", reason: STRESS_EXPIRED_REASON };
-  }
+  // 등록하지 않은 기간은 금리유형과 무관하게 계산하지 않는다.
+  // "순수고정은 스트레스 0" 도 그 기간의 행정지도가 정하는 규율이므로, 발표를
+  // 확인하기 전에는 유지된다고 단정할 수 없다.
+  const period = getDsrPolicyPeriod(asOf);
+  if (!period) return { status: "unsupported", reason: STRESS_EXPIRED_REASON };
 
   const periodError = mortgagePeriodError(params);
   if (periodError) return { status: "unsupported", reason: periodError };
   const pct = getMortgageProductStressRatePct({ ...params, asOf });
 
+  if (pct === null && !isStressRateAnnounced(period)) {
+    return { status: "unsupported", reason: pendingRateReason(period) };
+  }
   if (pct === null) {
     return { status: "unsupported", reason: "해당 지역·금리유형·기준일의 주택담보대출 공시값을 확인할 수 없어 계산하지 않습니다. 금융회사 또는 금융위원회 공시로 확인하세요." };
   }
@@ -133,15 +188,23 @@ export function getEffectiveStressRate(params: {
 }
 
 /**
- * 반기 스트레스 금리 만료 시 공통 사유.
+ * 등록하지 않은 기간의 공통 사유.
  *
- * 스트레스 금리는 6월·12월에 발표되어 이후 6개월 적용된다. 적용 기간이 끝나면
- * 그 값은 현행 정책값이 아니므로 수도권·지방·신용대출 **전부** 계산하지 않는다.
+ * 스트레스 금리는 6월·12월에 발표되어 이후 6개월 적용된다. 등록한 기간을 벗어나면
+ * 수도권·지방·신용대출 **전부** 계산하지 않는다.
  * (PolicyMeta 의 expired 판정과 런타임 동작을 일치시키기 위한 처리)
  */
 const STRESS_EXPIRED_REASON =
-  `기준일이 스트레스 금리 적용 기간(${STRESS_RATE.effectiveFrom}~${STRESS_RATE.effectiveUntil})에 속하지 않거나 유효하지 않습니다. ` +
+  `기준일이 등록된 스트레스 금리 적용 기간(${DSR_POLICY_PERIODS[0].rate.effectiveFrom}~${DSR_POLICY_PERIODS[DSR_POLICY_PERIODS.length - 1].rate.effectiveUntil})에 속하지 않거나 유효하지 않습니다. ` +
   "6월·12월 반기 발표 및 해당 시점의 공시를 확인하기 전에는 계산하지 않습니다. 금융회사 또는 금융위원회 공시로 확인하세요.";
+
+/** 기간은 등록됐지만 스트레스 금리 공시를 아직 반영하지 않은 경우의 사유 */
+function pendingRateReason(period: DsrPolicyPeriod): string {
+  return (
+    `${period.label}(${period.rate.effectiveFrom}~${period.rate.effectiveUntil}) 스트레스 금리를 아직 반영하지 않아 이 조건의 스트레스 DSR과 추정 가능액은 계산하지 않습니다. ` +
+    "이전 반기 금리로 대신 계산하지 않습니다. 실제 적용 금리는 은행연합회 스트레스 금리 공시나 금융회사에서 확인하세요."
+  );
+}
 
 // ─────────────────────────────────────────────
 // 유효 스트레스 금리(%p) — 신용대출
@@ -149,21 +212,26 @@ const STRESS_EXPIRED_REASON =
 //   ⚠️ 지역 인자를 받지 않습니다. 지방 유예는 주담대 한정이며
 //      신용대출 스트레스는 전국 동일합니다.
 //   게이팅: 신용대출 총잔액(기존 + 신규)이 1억원을 넘을 때만 적용됩니다.
-//   ⚠️ 반기 적용 기간이 지나면 계산하지 않고 사유를 돌려줍니다.
+//   ⚠️ 등록하지 않은 기간이거나 공시 전 금리가 필요하면 계산하지 않고 사유를 돌려줍니다.
 // ─────────────────────────────────────────────
 export function getCreditEffectiveStressRate(params: {
   fixedTerm: CreditFixedTerm;
   creditTotalWon: number;
   asOf?: string;
 }): DsrOutcome<number> {
+  const asOf = params.asOf ?? todayKst();
   const pct = getCreditStressRatePct({
     fixedTerm: params.fixedTerm,
     creditTotalWon: params.creditTotalWon,
-    asOf: params.asOf ?? todayKst(),
+    asOf,
   });
 
   if (pct === null) {
-    return { status: "unsupported", reason: STRESS_EXPIRED_REASON };
+    const period = getDsrPolicyPeriod(asOf);
+    return {
+      status: "unsupported",
+      reason: period ? pendingRateReason(period) : STRESS_EXPIRED_REASON,
+    };
   }
   return { status: "ok", value: pct };
 }
@@ -260,10 +328,21 @@ export interface ExistingDebtBreakdown {
   warnings: string[];
 }
 
+/** @param asOf 기준일. 주면 전세대출 이자 반영 규정의 유효기간도 확인한다. */
 export function resolveExistingDebt(
   input: ExistingDebtInput,
+  asOf?: string,
 ): DsrOutcome<ExistingDebtBreakdown> {
   const { jeonse } = input;
+
+  if (jeonse.status === "oneHouseMetro" && asOf !== undefined && asOf > JEONSE_ONE_HOUSE_RULE_UNTIL) {
+    return {
+      status: "unsupported",
+      reason:
+        `1주택자의 수도권·규제지역 전세대출 이자를 DSR에 반영하는 행정지도는 ${JEONSE_ONE_HOUSE_RULE_UNTIL}까지 유효한 것으로 확인했습니다. ` +
+        "연장 여부를 확인하기 전에는 이 조건을 계산하지 않습니다. 금융회사에 확인하세요.",
+    };
+  }
 
   if (jeonse.status === "unselected") {
     return {
@@ -360,15 +439,19 @@ export interface NewMortgageInput {
   fixedMonths?: number;
 }
 
-function mortgageProductNotes(loan: NewMortgageInput, stressPct: number): string[] {
+function mortgageProductNotes(loan: NewMortgageInput, stressPct: number, asOf: string): string[] {
+  const period = getDsrPolicyPeriod(asOf);
+  if (!period) return [];
   if (loan.rateType !== "hybrid" && loan.rateType !== "periodic") return [];
   const label = loan.rateType === "hybrid" ? "혼합형 고정금리 기간" : "주기형 금리변동주기";
-  const classification = (loan.fixedMonths ?? 0) < MORTGAGE_PRODUCT_POLICY.minimumFixedMonths
+  const classification = (loan.fixedMonths ?? 0) < MINIMUM_FIXED_MONTHS
     ? "5년 미만이므로 변동형 기준을 적용했습니다."
-    : "약정 대출만기 대비 비중에 따른 공시값을 적용했습니다.";
+    : isStressRateAnnounced(period)
+      ? "약정 대출만기 대비 비중에 따른 공시값을 적용했습니다."
+      : "약정 대출만기 대비 비중이 70% 이상이라 스트레스 금리를 적용하지 않습니다.";
   return [
     `${label} ${loan.fixedMonths}개월 / 약정 대출만기 ${loan.months}개월. ${classification} ` +
-      `적용 스트레스 금리는 ${stressPct}%p입니다(${MORTGAGE_PRODUCT_POLICY.effectiveFrom}~${MORTGAGE_PRODUCT_POLICY.effectiveUntil}).`,
+      `적용 스트레스 금리는 ${stressPct}%p입니다(${period.rate.effectiveFrom}~${period.rate.effectiveUntil}).`,
   ];
 }
 
@@ -402,7 +485,7 @@ interface NewLoanResolved {
 function resolveNewLoan(
   loan: NewLoanInput,
   existingCreditTotal: number,
-  asOf: string | undefined,
+  asOf: string,
 ): DsrOutcome<NewLoanResolved> {
   if (loan.kind === "mortgage") {
     const stress = getEffectiveStressRate({
@@ -432,7 +515,7 @@ function resolveNewLoan(
         ),
         creditGatePassed: null,
         creditTotalWon: null,
-        notes: mortgageProductNotes(loan, stress.value),
+        notes: mortgageProductNotes(loan, stress.value, asOf),
       },
     };
   }
@@ -554,33 +637,151 @@ export interface DsrCheckResult {
   warnings: string[];
 }
 
+/**
+ * 공시 전이라 스트레스 금리가 필요한 계산을 보류했는가.
+ * 기간 입력 오류나 분할상환 원리금 누락처럼 다른 이유로 막힌 경우는 null.
+ */
+function pendingPeriod(newLoan: NewLoanInput, creditTotalWon: number, asOf: string): DsrPolicyPeriod | null {
+  const period = getDsrPolicyPeriod(asOf);
+  if (!period || isStressRateAnnounced(period)) return null;
+  if (newLoan.kind === "mortgage") {
+    return !mortgagePeriodError(newLoan) &&
+      getMortgageProductStressRatePct({ ...newLoan, asOf }) === null ? period : null;
+  }
+  return getCreditStressRatePct({ fixedTerm: newLoan.fixedTerm, creditTotalWon, asOf }) === null
+    ? period : null;
+}
+
+/** 실제 대출 금리 기준 연간 원리금. 스트레스 금리와 무관하다. 알 수 없으면 null */
+function normalAnnualDebtService(loan: NewLoanInput): number | null {
+  if (loan.kind === "mortgage") {
+    return calcNewLoanAnnualDebtService(loan.principal, loan.ratePercent, loan.months, loan.repayment);
+  }
+  if (loan.repaymentKind === "installment") {
+    return loan.installmentAnnualDebt && loan.installmentAnnualDebt > 0 ? loan.installmentAnnualDebt : null;
+  }
+  return calcCreditAnnualDebtService(loan.amount, loan.ratePercent);
+}
+
+/** 기존 부채를 뺀 정확한 상환여력. 원래 입력값에서 계산한다. */
+function remainingCapacity(
+  input: Pick<DsrCheckInput, "annualIncome" | "limitPercent" | "existing">,
+  debt: ExistingDebtBreakdown,
+): Ratio | null {
+  return exactCapacity({
+    annualIncome: input.annualIncome,
+    limitPercent: input.limitPercent,
+    annualDebts: [debt.otherAnnualDebt, debt.jeonseAnnualDebt],
+    creditPrincipals: [input.existing.creditBalance, input.existing.creditLineLimit],
+    creditRatePercent: input.existing.creditRatePercent,
+  });
+}
+
+/** 신규 대출의 정확한 연간 원리금. 분할상환 신용대출은 직접 입력한 금액 그대로다. */
+function exactNewDebt(loan: NewLoanInput, stressPct: number): Ratio | null {
+  if (loan.kind === "mortgage") {
+    return exactMortgageDebt(loan.principal, loan.months, loan.repayment, loan.ratePercent, stressPct);
+  }
+  if (loan.repaymentKind === "installment") {
+    const direct = loan.installmentAnnualDebt;
+    return direct !== undefined && Number.isFinite(direct) ? ratio(direct) : null;
+  }
+  return exactCreditDebt(loan.amount, loan.ratePercent, stressPct);
+}
+
+interface DsrJudgement {
+  dsr: number; // %
+  headroom: number; // 원
+  exceedBy: number; // %p
+  exceeded: boolean;
+}
+
+/**
+ * 선택한 기준과의 비교.
+ *
+ * 비율·여력 값은 기존 부동소수 계산을 그대로 쓰고, 이내/초과 판정만 정확한 여력(gap)의 부호로 정한다.
+ * 부동소수 값의 부호가 정확한 판정과 다르면(정확히 40%인데 40.00000000000001% 등)
+ * 비율·여력·초과분도 정확한 값으로 맞춰 서로 어긋나지 않게 한다.
+ */
+function judgeDsr(
+  float: { dsr: number; headroom: number },
+  gap: Ratio | null,
+  annualIncome: number,
+  limitPercent: number,
+): DsrJudgement {
+  const exceedBy = float.dsr - limitPercent;
+  if (!gap) return { ...float, exceedBy, exceeded: float.dsr > limitPercent };
+
+  const sign = ratioSign(gap); // 0 이상이면 기준 이내
+  if (Math.sign(float.headroom) === sign && Math.sign(exceedBy) === -sign) {
+    return { ...float, exceedBy, exceeded: sign < 0 };
+  }
+  if (sign === 0) return { dsr: limitPercent, headroom: 0, exceedBy: 0, exceeded: false };
+  const exactExceedBy = -ratioToNumber(div(mul(gap, ratio(100)), ratio(annualIncome)));
+  return {
+    dsr: limitPercent + exactExceedBy,
+    headroom: ratioToNumber(gap),
+    exceedBy: exactExceedBy,
+    exceeded: sign < 0,
+  };
+}
+
 export function calcDsr(input: DsrCheckInput): DsrOutcome<DsrCheckResult> {
-  const existing = resolveExistingDebt(input.existing);
+  // 한 번의 계산 안에서 기준일이 바뀌지 않도록 처음에 한 번만 정한다.
+  const asOf = input.asOf ?? todayKst();
+  const existing = resolveExistingDebt(input.existing, asOf);
   if (existing.status === "unsupported") return existing;
 
-  const resolved = resolveNewLoan(
-    input.newLoan,
-    existing.value.existingCreditTotal,
-    input.asOf,
-  );
-  if (resolved.status === "unsupported") return resolved;
-
   const b = existing.value;
-  const n = resolved.value;
-  const baseRate = input.newLoan.ratePercent;
-
   const dsrOf = (newAnnual: number) =>
     input.annualIncome > 0
       ? ((b.annualDebt + newAnnual) * 100) / input.annualIncome
       : 0;
+  // 소득이 없으면 비율을 정할 수 없다. 기존 처리(0%)를 그대로 둔다.
+  const capacity = input.annualIncome > 0 ? remainingCapacity(input, b) : null;
+  const judge = (newAnnual: number, stressPct: number) => {
+    const debt = capacity && exactNewDebt(input.newLoan, stressPct);
+    return judgeDsr(
+      {
+        dsr: dsrOf(newAnnual),
+        headroom: (input.annualIncome * input.limitPercent) / 100 - (b.annualDebt + newAnnual),
+      },
+      capacity && debt ? sub(capacity, debt) : null,
+      input.annualIncome,
+      input.limitPercent,
+    );
+  };
 
-  const dsrNormal = dsrOf(n.annualNormal);
-  const dsrStressed = dsrOf(n.annualStressed);
+  const resolved = resolveNewLoan(input.newLoan, b.existingCreditTotal, asOf);
+  if (resolved.status === "unsupported") {
+    const period = pendingPeriod(
+      input.newLoan,
+      b.existingCreditTotal + (input.newLoan.kind === "credit" ? input.newLoan.amount : 0),
+      asOf,
+    );
+    const normal = period ? normalAnnualDebtService(input.newLoan) : null;
+    if (!period || normal === null) return resolved;
+    const judged = judge(normal, 0);
+    return {
+      ...resolved,
+      pending: {
+        periodLabel: period.label,
+        existingAnnualDebt: b.annualDebt,
+        normal: {
+          newAnnualDebt: normal,
+          dsr: judged.dsr,
+          exceeded: judged.exceeded,
+        },
+      },
+    };
+  }
 
+  const n = resolved.value;
+  const baseRate = input.newLoan.ratePercent;
+
+  const normal = judge(n.annualNormal, 0);
   // 규제 게이트는 스트레스 DSR 기준
-  const headroomAnnual =
-    (input.annualIncome * input.limitPercent) / 100 -
-    (b.annualDebt + n.annualStressed);
+  const stressed = judge(n.annualStressed, n.stressPct);
 
   return {
     status: "ok",
@@ -590,11 +791,11 @@ export function calcDsr(input: DsrCheckInput): DsrOutcome<DsrCheckResult> {
       existingAnnualDebt: b.annualDebt,
       newAnnualDebtNormal: n.annualNormal,
       newAnnualDebtStressed: n.annualStressed,
-      dsrNormal,
-      dsrStressed,
-      headroomAnnual,
-      exceeded: dsrStressed > input.limitPercent,
-      exceedByPct: dsrStressed - input.limitPercent,
+      dsrNormal: normal.dsr,
+      dsrStressed: stressed.dsr,
+      headroomAnnual: stressed.headroom,
+      exceeded: stressed.exceeded,
+      exceedByPct: stressed.exceedBy,
       breakdown: b,
       creditGatePassed: n.creditGatePassed,
       creditTotalWon: n.creditTotalWon,
@@ -650,15 +851,41 @@ function creditUnitAnnualDebt(ratePercent: number): number {
   return calcCreditAnnualDebtService(1, ratePercent);
 }
 
+/**
+ * 남은 상환여력이 이 원금의 연간 원리금 이하인가. 신용대출 1억원 경계 판정 전용.
+ *
+ * 역산한 원금(상환여력 ÷ 원금 1원당 원리금)은 부동소수라 정확히 1억원이어야 할 값이
+ * 100,000,000.00000001원이 되기도 한다. 그 값을 경계와 비교하지 않고, 경계 원금에 필요한
+ * 연간 원리금과 상환여력을 십진 입력 그대로의 유리수로 비교한다. 허용오차는 두지 않는다.
+ *
+ * 셀 수 없이 큰 입력은 정확히 계산할 수 없다. 경계 안으로 보지 않고 기존 표시 검증에 맡긴다.
+ */
+function creditCapacityFitsWithin(
+  capacity: Ratio | null,
+  principal: number,
+  ratePercent: number,
+  stressPct: number,
+): boolean {
+  const required = exactCreditDebt(principal, ratePercent, stressPct);
+  return capacity !== null && required !== null && ratioSign(sub(capacity, required)) <= 0;
+}
+
 export function estimatePrincipalFromDsr(
   input: DsrEstimateInput,
 ): DsrOutcome<DsrEstimateResult> {
-  const existing = resolveExistingDebt(input.existing);
+  const asOf = input.asOf ?? todayKst();
+  const existing = resolveExistingDebt(input.existing, asOf);
   if (existing.status === "unsupported") return existing;
   const b = existing.value;
 
   const allowedAnnualDebt = (input.annualIncome * input.limitPercent) / 100;
-  const availableForNew = Math.max(0, allowedAnnualDebt - b.annualDebt);
+  // 기존 부채만으로 목표에 닿았는지는 정확한 여력의 부호로 정한다.
+  const capacity = remainingCapacity(input, b);
+  const roughAvailable = Math.max(0, allowedAnnualDebt - b.annualDebt);
+  const availableForNew =
+    capacity === null || ratioSign(capacity) === Math.sign(roughAvailable)
+      ? roughAvailable
+      : Math.max(0, ratioToNumber(capacity));
 
   const base = {
     existingAnnualDebt: b.annualDebt,
@@ -666,6 +893,21 @@ export function estimatePrincipalFromDsr(
     availableForNew,
     breakdown: b,
     warnings: [...b.warnings, ...buildInstallmentGateHints(input.newLoan, b)],
+  };
+
+  // 공시 전 금리가 필요하면 금액은 보류하고, 남은 상환여력만 함께 돌려준다.
+  const holdIfPending = <T>(
+    outcome: Extract<DsrOutcome<T>, { status: "unsupported" }>,
+    creditTotalWon: number,
+  ): DsrOutcome<DsrEstimateResult> => {
+    const period = pendingPeriod(input.newLoan, creditTotalWon, asOf);
+    return period
+      ? {
+          status: "unsupported",
+          reason: outcome.reason,
+          pending: { periodLabel: period.label, existingAnnualDebt: b.annualDebt, availableForNew },
+        }
+      : { status: "unsupported", reason: outcome.reason };
   };
 
   // ── 주택담보대출 ──
@@ -676,9 +918,9 @@ export function estimatePrincipalFromDsr(
       rateType: loan.rateType,
       months: loan.months,
       fixedMonths: loan.fixedMonths,
-      asOf: input.asOf,
+      asOf,
     });
-    if (stress.status === "unsupported") return stress;
+    if (stress.status === "unsupported") return holdIfPending(stress, 0);
 
     const stressedRatePercent = loan.ratePercent + stress.value;
     const estimatedPrincipal = principalFromPayment(
@@ -700,7 +942,7 @@ export function estimatePrincipalFromDsr(
           loan.months,
         ),
         cappedAtCreditGate: false,
-        notes: mortgageProductNotes(loan, stress.value),
+        notes: mortgageProductNotes(loan, stress.value, asOf),
       },
     };
   }
@@ -722,13 +964,18 @@ export function estimatePrincipalFromDsr(
   // 구간 1: 스트레스 미적용 (총잔액 ≤ 1억원)
   const pNoStress = availableForNew / creditUnitAnnualDebt(loan.ratePercent);
 
+  // 구간 1에서 끝나면 스트레스 금리가 필요 없다(공시 전에도 계산한다).
+  const withinGate = creditCapacityFitsWithin(capacity, room, loan.ratePercent, 0);
+
   // 구간 2: 스트레스 적용 (총잔액 > 1억원)
   const stress = getCreditEffectiveStressRate({
     fixedTerm: loan.fixedTerm,
-    creditTotalWon: CREDIT_STRESS_GATE_WON + 1, // 게이팅 통과 가정
-    asOf: input.asOf,
+    creditTotalWon: withinGate ? CREDIT_STRESS_GATE_WON : CREDIT_STRESS_GATE_WON + 1, // 게이팅 통과 가정
+    asOf,
   });
-  if (stress.status === "unsupported") return stress;
+  if (stress.status === "unsupported") {
+    return holdIfPending(stress, CREDIT_STRESS_GATE_WON + 1);
+  }
 
   const stressPct = stress.value;
   const pStressed =
@@ -739,12 +986,13 @@ export function estimatePrincipalFromDsr(
   let effectiveStressRate: number;
   let cappedAtCreditGate = false;
 
-  if (pNoStress <= room) {
+  if (withinGate) {
     // 구간 1에서 해결 — 스트레스가 붙지 않는다
-    estimatedPrincipal = pNoStress;
+    // 판정은 위에서 끝났으므로, 부동소수 오차로 경계를 넘은 끝자리만 경계 금액으로 되돌린다.
+    estimatedPrincipal = Math.min(pNoStress, room);
     effectiveStressRate = 0;
     notes.push(CREDIT_ESTIMATE_NO_STRESS_NOTE);
-  } else if (b.existingCreditTotal + pStressed > CREDIT_STRESS_GATE_WON) {
+  } else if (!creditCapacityFitsWithin(capacity, room, loan.ratePercent, stressPct)) {
     // 구간 2에서 해결
     estimatedPrincipal = pStressed;
     effectiveStressRate = stressPct;

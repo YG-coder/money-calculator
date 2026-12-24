@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { validatePolicyMeta } from "@/lib/policy/types";
 import { ALL_POLICY_METAS, POLICY_REVIEW_ITEMS } from "@/lib/policy/registry";
+import { DSR_POLICY_PERIODS, isStressRateAnnounced } from "@/lib/policy/dsr";
 import {
   collectStalePolicies,
   getPolicyFreshness,
@@ -141,13 +142,27 @@ describe("고정 기준일 회귀", () => {
     }
   });
 
-  it("2026-12-02 시점에는 DSR 이 검토 대상이 된다", () => {
+  const dayAfter = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+  it("DSR 은 검토 기한 다음 날부터 검토 대상이 된다", () => {
     const dsr = ALL_POLICY_METAS.find((m) => m.id === "dsr-stress")!;
-    expect(getPolicyFreshness(dsr, "2026-12-02")).toBe("reviewDue");
+    expect(getPolicyFreshness(dsr, dsr.reviewBy!)).toBe("fresh");
+    expect(getPolicyFreshness(dsr, dayAfter(dsr.reviewBy!))).toBe("reviewDue");
   });
 
-  it("2027-01-01 시점에는 DSR 이 효력 만료로 잡힌다", () => {
+  it("DSR 은 등록된 마지막 기간이 끝난 다음 날 효력 만료로 잡힌다", () => {
     const dsr = ALL_POLICY_METAS.find((m) => m.id === "dsr-stress")!;
-    expect(getPolicyFreshness(dsr, "2027-01-01")).toBe("expired");
+    const last = DSR_POLICY_PERIODS[DSR_POLICY_PERIODS.length - 1].rate.effectiveUntil;
+    expect(dsr.effectiveUntil).toBe(last);
+    expect(getPolicyFreshness(dsr, last)).not.toBe("expired");
+    expect(getPolicyFreshness(dsr, dayAfter(last))).toBe("expired");
+  });
+
+  it("스트레스 금리를 반영하지 않은 기간은 시작일 다음 날까지 점검 목록에 걸린다", () => {
+    const item = POLICY_REVIEW_ITEMS.find((i) => i.id === "dsr-stress-rate-half")!;
+    for (const period of DSR_POLICY_PERIODS.filter((p) => !isStressRateAnnounced(p))) {
+      expect(dayAfter(period.rate.effectiveFrom) > item.reviewBy).toBe(true);
+    }
+    expect(item.runtimeGuarded).toBe(true);
   });
 });

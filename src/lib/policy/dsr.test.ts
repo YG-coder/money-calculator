@@ -19,7 +19,7 @@ import {
 
 const 억 = 100_000_000;
 const BEFORE = "2026-08-28"; // 반기 적용 기간 내
-const AFTER_HALF = "2027-01-01"; // 반기 적용 기간 종료 후
+const AFTER_HALF = "2027-07-01"; // 등록된 마지막 기간 종료 후 (2027년 상반기는 dsrPeriods.test.ts)
 
 // STRESS_RATE.currentPct 를 흔들어 파생 전파를 확인하기 위한 헬퍼.
 // as const 라 타입상 읽기전용이므로 캐스팅해서 임시 변경한다.
@@ -162,15 +162,17 @@ describe("지역 격리 — 지방 유예는 주담대 한정", () => {
 });
 
 describe("지방 유예 만료", () => {
-  it("2026-12-31 까지는 유효", () => {
+  it("2026년 하반기 값은 2026-12-31 까지, 2단계 적용은 2027-06-30 까지 이어진다", () => {
     expect(isLocalDeferralActive("2026-12-31")).toBe(true);
     expect(LOCAL_MORTGAGE_DEFERRAL_UNTIL).toBe("2026-12-31");
+    expect(isLocalDeferralActive("2027-01-01")).toBe(true);
+    expect(isLocalDeferralActive("2027-06-30")).toBe(true);
   });
 
   it("만료 후에는 값을 추정하지 않고 null 을 돌려준다", () => {
-    expect(isLocalDeferralActive("2027-01-01")).toBe(false);
+    expect(isLocalDeferralActive("2027-07-01")).toBe(false);
     expect(
-      getMortgageStressRatePct({ region: "local", asOf: "2027-01-01" }),
+      getMortgageStressRatePct({ region: "local", asOf: "2027-07-01" }),
     ).toBeNull();
   });
 
@@ -200,7 +202,7 @@ describe("지방 유예 만료", () => {
 
   it("isStressRateEffective 는 적용 종료일 당일까지 true", () => {
     expect(isStressRateEffective("2026-12-31")).toBe(true);
-    expect(isStressRateEffective("2027-01-01")).toBe(false);
+    expect(isStressRateEffective("2027-07-01")).toBe(false);
   });
 });
 
@@ -264,7 +266,7 @@ describe("그 밖의 상수", () => {
 
 // 2026-H2 밖의 날짜에 현재 반기 값을 소급·연장 적용하지 않는다.
 describe("2026-H2 적용일 양쪽 경계", () => {
-  it.each(["2026-06-30", "2027-01-01", "2026-02-30", "2026-13-01", "", "2026-7-1"])("%s 차단", (asOf) => {
+  it.each(["2026-06-30", "2027-07-01", "2026-02-30", "2026-13-01", "", "2026-7-1"])("%s 차단", (asOf) => {
     expect(isStressRateEffective(asOf)).toBe(false);
     expect(getMortgageStressRatePct({ region: "metro", asOf })).toBeNull();
     expect(getCreditStressRatePct({ fixedTerm: "other", creditTotalWon: 100_000_001, asOf })).toBeNull();

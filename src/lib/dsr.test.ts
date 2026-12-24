@@ -23,7 +23,8 @@ import { DSR_POLICY_META } from "@/lib/policy/dsr";
 const 만원 = 10_000;
 const 억 = 100_000_000;
 const BEFORE_EXPIRY = "2026-08-25";
-const AFTER_EXPIRY = "2027-01-01";
+// 등록된 마지막 기간(2027년 상반기)이 끝난 다음 날. 2027-01-01~06-30 은 dsrPeriods.test.ts 에서 검사한다.
+const AFTER_EXPIRY = "2027-07-01";
 
 /** 기존 부채 없음 + 전세대출 없음 (명시 선택) */
 const NO_EXISTING: ExistingDebtInput = {
@@ -122,13 +123,13 @@ describe("지방 유예 만료 — 값을 추정하지 않는다", () => {
     });
     expect(out.status).toBe("unsupported");
     if (out.status === "unsupported") {
-      expect(out.reason).toContain("2026-12-31");
+      expect(out.reason).toContain("2027-06-30");
       expect(out.reason).toContain("금융회사");
     }
   });
 
   it("반기 적용 기간이 끝나면 수도권도 차단한다", () => {
-    // 2027-01-01 은 지방 유예 만료일이자 반기 적용 종료일 다음 날이다.
+    // 2027-07-01 은 지방 2단계 적용 종료일이자 등록 기간 종료일 다음 날이다.
     // 만료된 반기 금리로 계산하면 안 되므로 지역과 무관하게 막는다.
     const out = getEffectiveStressRate({
       region: "metro",

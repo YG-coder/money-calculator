@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { calcDsr, estimatePrincipalFromDsr, getEffectiveStressRate,
   type NewMortgageInput, type ExistingDebtInput } from "@/lib/dsr";
 import { getMortgageProductStressRatePct } from "@/lib/policy/dsr";
+import { holdNextHalf } from "./policy/dsrPeriods.test-support";
 
 const AS_OF = "2026-10-21";
 const existing: ExistingDebtInput = {
@@ -93,7 +94,7 @@ describe("혼합·주기형 누락·잘못된 기간을 추정하지 않는다",
 });
 
 describe("정책 적용기간 — 비중 70% 미적용 상품도 만료 차단", () => {
-  it.each(["2026-06-30", "2026-07-01", "2026-12-31", "2027-01-01", "2026-02-30"])("%s 양쪽 모드·지역·유형·비중", (asOf) => {
+  it.each(["2026-06-30", "2026-07-01", "2026-12-31", "2027-07-01", "2026-02-30"])("%s 양쪽 모드·지역·유형·비중", (asOf) => {
     for (const { region, rateType } of rows) for (const fixedMonths of [60,252]) {
       const newLoan = { ...mortgage, region, rateType, fixedMonths };
       const expected = asOf === "2026-07-01" || asOf === "2026-12-31" ? "ok" : "unsupported";
@@ -102,7 +103,8 @@ describe("정책 적용기간 — 비중 70% 미적용 상품도 만료 차단",
     }
   });
   afterEach(() => vi.useRealTimers());
-  it("한국시간 2027-01-01 자정부터 기준일 생략 호출도 차단", () => {
+  it("한국시간 2027-01-01 자정부터 기준일 생략 호출도 2026년 하반기 값을 쓰지 않는다", () => {
+    holdNextHalf();
     vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-31T14:59:59Z"));
     expect(getEffectiveStressRate(mortgage).status).toBe("ok");
     vi.setSystemTime(new Date("2026-12-31T15:00:00Z"));

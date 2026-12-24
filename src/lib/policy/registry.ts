@@ -56,17 +56,35 @@ export const POLICY_REVIEW_ITEMS: PolicyReviewItem[] = [
   {
     id: "dsr-stress-rate-half",
     label:
-      "스트레스 금리 반기 발표 (6월·12월). 발표값을 STRESS_RATE.currentPct 와 applicableHalf 에 반영",
-    reviewBy: "2026-12-01",
-    target: "src/lib/policy/dsr.ts — STRESS_RATE",
+      "2027년 상반기 스트레스 금리 공시(은행연합회, 12월 말 예정). 공시값을 DSR_PERIOD_2027_H1 의 rate.currentPct 와 productTable 에 함께 반영",
+    reviewBy: "2026-12-31",
+    target: "src/lib/policy/dsr.ts — DSR_PERIOD_2027_H1",
+    // 반영 전에는 금리가 필요한 계산만 null 을 돌려주고 UI 가 보류로 표시한다
+    runtimeGuarded: true,
+  },
+  {
+    id: "dsr-2027h1-guidance",
+    label:
+      "금융위 공고 제2026-848호(예고, 의견수렴 2026-12-28까지)의 최종 시행문 확인. 예고와 같으면 DSR_PERIOD_2027_H1 의 guidance 를 inForce 로 변경",
+    reviewBy: "2027-01-01",
+    target: "src/lib/policy/dsr.ts — DSR_PERIOD_2027_H1.guidance",
     runtimeGuarded: false,
+  },
+  {
+    id: "dsr-jeonse-guidance",
+    label:
+      "1주택자 전세대출 이자 DSR 반영 행정지도(제2025-001호) 유효기간 만료. 연장 여부를 확인하고 JEONSE_ONE_HOUSE_RULE_UNTIL 갱신",
+    reviewBy: "2027-02-28",
+    target: "src/lib/policy/dsr.ts — JEONSE_ONE_HOUSE_RULE_UNTIL",
+    // 만료 뒤에는 해당 전세대출 조건만 계산을 막는다
+    runtimeGuarded: true,
   },
   {
     id: "dsr-local-deferral",
     label:
-      "지방 주담대 스트레스 유예 만료. 연장 여부를 확인하고 LOCAL_MORTGAGE_DEFERRAL_UNTIL 갱신",
-    reviewBy: "2026-12-31",
-    target: "src/lib/policy/dsr.ts — LOCAL_MORTGAGE_DEFERRAL_UNTIL",
+      "지방 주담대 2단계 적용 종료. 연장 여부와 2027년 하반기 기준을 확인하고 DSR_POLICY_PERIODS 에 새 기간 추가",
+    reviewBy: "2027-06-30",
+    target: "src/lib/policy/dsr.ts — DSR_POLICY_PERIODS",
     // 만료 후 getMortgageStressRatePct 가 null 을 돌려주고 UI 가 계산을 막는다
     runtimeGuarded: true,
   },

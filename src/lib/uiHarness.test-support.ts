@@ -5,7 +5,7 @@ const internal = (React as unknown as Record<string, { H: unknown }>).__CLIENT_I
 export function uiHarness(Component: () => unknown) {
   const slots: unknown[] = []; let cursor = 0;
   const state = (init: unknown) => { const i=cursor++; if(i>=slots.length)slots.push(typeof init==='function'?(init as ()=>unknown)():init);return [slots[i],(value:unknown)=>{slots[i]=typeof value==='function'?(value as (p:unknown)=>unknown)(slots[i]):value;}]; };
-  const dispatcher = { useState:state, useRef:(value:unknown)=>{const [ref]=state({current:value});return ref;}, useMemo:(fn:()=>unknown)=>fn(), useCallback:(fn:unknown)=>fn, useEffect:()=>{}, useLayoutEffect:()=>{}, useId:()=>`test-${cursor++}` };
+  const dispatcher = { useState:state, useRef:(value:unknown)=>{const [ref]=state({current:value});return ref;}, useMemo:(fn:()=>unknown)=>fn(), useCallback:(fn:unknown)=>fn, useEffect:()=>{}, useLayoutEffect:()=>{}, useId:()=>`test-${cursor++}`, useSyncExternalStore:(_subscribe:unknown,getSnapshot:()=>unknown)=>getSnapshot() };
   const tree=()=>{cursor=0;const previous=internal.H;internal.H=dispatcher;try{return Component();}finally{internal.H=previous;}};
   const nodes=()=>{const out:Node[]=[];const walk=(x:unknown)=>{if(Array.isArray(x)){x.forEach(walk);return;}if(!x||typeof x!=='object')return;const n=x as Node;if(n.type){out.push(n);walk(n.props?.children);}};walk(tree());return out;};
   return { nodes, html:()=>renderToStaticMarkup(tree() as React.ReactNode), change:(id:string,value:string)=>{const node=nodes().find(n=>n.props.id===id);if(!node||typeof node.props.onChange!=='function')throw Error(`field missing ${id}`);node.props.onChange({target:{value}});}, props:(name:string)=>nodes().find(n=>typeof n.type==='function'&&n.type.name===name)?.props };
